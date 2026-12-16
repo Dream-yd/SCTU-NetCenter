@@ -1,96 +1,479 @@
 <Window x:Class="NetCenter.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:local="clr-namespace:NetCenter"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="NetCenter 网络中心" Width="392" Height="502" ResizeMode="NoResize"
-        WindowStyle="None" ShowInTaskbar="False" Topmost="True" Background="#202326"
-        Foreground="#F4F5F5" FontFamily="Segoe UI, Microsoft YaHei UI" UseLayoutRounding="True" Opacity="0">
+        Title="NetCenter 网络中心" Width="424" Height="628" MaxHeight="628" ResizeMode="NoResize"
+        WindowStyle="None" ShowInTaskbar="False" Topmost="True" Background="{DynamicResource WindowSurface}"
+        Foreground="{DynamicResource Ink}" FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="13" UseLayoutRounding="True" Opacity="0">
  <Window.Resources>
-  <SolidColorBrush x:Key="CardSurface" Color="#2A2E31"/>
-  <SolidColorBrush x:Key="MutedText" Color="#B6BDC0"/>
-  <SolidColorBrush x:Key="CardBorder" Color="#394045"/>
-  <Style TargetType="Button">
-   <Setter Property="Foreground" Value="#F4F5F5"/><Setter Property="Background" Value="#353B3F"/>
-   <Setter Property="BorderBrush" Value="#4B5459"/><Setter Property="BorderThickness" Value="1"/>
-   <Setter Property="Padding" Value="10,6"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FontSize" Value="12"/>
-   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-    <Border x:Name="ButtonBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5" Padding="{TemplateBinding Padding}">
-     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
-    </Border>
-    <ControlTemplate.Triggers>
-     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ButtonBorder" Property="Opacity" Value="0.83"/></Trigger>
-     <Trigger Property="IsPressed" Value="True"><Setter TargetName="ButtonBorder" Property="Opacity" Value="0.67"/></Trigger>
-     <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="ButtonBorder" Property="BorderBrush" Value="#A8D6FF"/><Setter TargetName="ButtonBorder" Property="BorderThickness" Value="2"/></Trigger>
-     <Trigger Property="IsEnabled" Value="False"><Setter TargetName="ButtonBorder" Property="Opacity" Value="0.45"/></Trigger>
-    </ControlTemplate.Triggers>
-   </ControlTemplate></Setter.Value></Setter>
-  </Style>
-  <Style TargetType="TextBox"><Setter Property="Padding" Value="9,7"/><Setter Property="Margin" Value="0,5,0,11"/><Setter Property="Background" Value="#202427"/><Setter Property="Foreground" Value="#F4F5F5"/><Setter Property="CaretBrush" Value="#F4F5F5"/><Setter Property="BorderBrush" Value="#596166"/></Style>
-  <Style TargetType="PasswordBox"><Setter Property="Padding" Value="9,7"/><Setter Property="Margin" Value="0,5,0,11"/><Setter Property="Background" Value="#202427"/><Setter Property="Foreground" Value="#F4F5F5"/><Setter Property="CaretBrush" Value="#F4F5F5"/><Setter Property="BorderBrush" Value="#596166"/></Style>
-  <Style x:Key="Card" TargetType="Border"><Setter Property="Background" Value="{StaticResource CardSurface}"/><Setter Property="BorderBrush" Value="{StaticResource CardBorder}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="6"/><Setter Property="Margin" Value="0,0,0,6"/></Style>
-  <Style x:Key="Caption" TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource MutedText}"/><Setter Property="FontSize" Value="11"/></Style>
-  <Style x:Key="Value" TargetType="TextBlock"><Setter Property="Foreground" Value="#FAFBFB"/><Setter Property="FontSize" Value="15"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="TextTrimming" Value="CharacterEllipsis"/></Style>
-  <Style x:Key="Detail" TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource MutedText}"/><Setter Property="FontSize" Value="10.5"/><Setter Property="TextTrimming" Value="CharacterEllipsis"/></Style>
-  <Style TargetType="ListBoxItem"><Setter Property="Foreground" Value="#F4F5F5"/><Setter Property="Padding" Value="9,7"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><Border x:Name="ItemBorder" Background="Transparent" CornerRadius="4" Padding="{TemplateBinding Padding}"><ContentPresenter/></Border><ControlTemplate.Triggers>
-    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ItemBorder" Property="Background" Value="#343B3F"/></Trigger>
-    <Trigger Property="IsSelected" Value="True"><Setter TargetName="ItemBorder" Property="Background" Value="#174D72"/></Trigger>
-    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="ItemBorder" Property="BorderBrush" Value="#A8D6FF"/><Setter TargetName="ItemBorder" Property="BorderThickness" Value="1"/></Trigger>
-   </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
-  </Style>
- </Window.Resources>
- <Border BorderBrush="#454B4E" BorderThickness="1" CornerRadius="8" Padding="16,15,16,12">
-  <Grid><Grid.RowDefinitions><RowDefinition Height="53"/><RowDefinition Height="*"/><RowDefinition Height="22"/></Grid.RowDefinitions>
-   <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-    <StackPanel><TextBlock Text="NetCenter" FontSize="19" FontWeight="SemiBold"/><TextBlock Text="网络状态与快捷操作" Foreground="#B6BDC0" FontSize="10.5" Margin="0,2,0,0"/></StackPanel>
-    <Border x:Name="OverallBadge" Grid.Column="1" Background="#8A8A8A" CornerRadius="4" Height="24" MinWidth="65" VerticalAlignment="Top"><TextBlock x:Name="OverallText" Text="检测中" Foreground="#151515" FontWeight="SemiBold" FontSize="11" VerticalAlignment="Center" HorizontalAlignment="Center"/></Border>
-   </Grid>
-   <Grid Grid.Row="1" x:Name="DashboardPage"><Grid.RowDefinitions><RowDefinition Height="73"/><RowDefinition Height="73"/><RowDefinition Height="73"/><RowDefinition Height="90"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-    <Border Grid.Row="0" Style="{StaticResource Card}"><Grid Margin="13,6"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-     <Border x:Name="LinkAccent" Width="3" Background="#8A8A8A" HorizontalAlignment="Left" Margin="-13,5,0,5" IsHitTestVisible="False"/>
-     <StackPanel><TextBlock Text="链路" Style="{StaticResource Caption}"/><TextBlock x:Name="LinkText" Text="正在读取…" Style="{StaticResource Value}" Margin="0,3,0,1"/><TextBlock x:Name="LinkDetail" Style="{StaticResource Detail}" Text="—"/></StackPanel>
-     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top"><TextBlock x:Name="SpeedDown" Text="↓ --" Foreground="#8CDC85" FontSize="10.5" Margin="0,0,10,0"/><TextBlock x:Name="SpeedUp" Text="↑ --" Foreground="#8BCEF4" FontSize="10.5"/></StackPanel>
-    </Grid></Border>
-    <Border Grid.Row="1" Style="{StaticResource Card}"><Grid Margin="13,6"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-     <Border x:Name="PortalAccent" Width="3" Background="#8A8A8A" HorizontalAlignment="Left" Margin="-13,5,0,5" IsHitTestVisible="False"/>
-     <StackPanel><TextBlock Text="校园认证" Style="{StaticResource Caption}"/><TextBlock x:Name="PortalText" Text="正在读取…" Style="{StaticResource Value}" Margin="0,3,0,1"/><TextBlock x:Name="PortalDetail" Text="—" Style="{StaticResource Detail}"/></StackPanel>
-     <Button Grid.Column="1" Content="账号  ›" Click="ShowCampus" VerticalAlignment="Center" Padding="9,5" AutomationProperties.Name="校园网账号与认证"/>
-    </Grid></Border>
-    <Border Grid.Row="2" Style="{StaticResource Card}"><Grid Margin="13,6"><Border x:Name="HotspotAccent" Width="3" Background="#8A8A8A" HorizontalAlignment="Left" Margin="-13,5,0,5" IsHitTestVisible="False"/><StackPanel><TextBlock Text="移动热点" Style="{StaticResource Caption}"/><TextBlock x:Name="HotspotText" Text="正在读取…" Style="{StaticResource Value}" Margin="0,3,0,1"/><TextBlock x:Name="HotspotDetail" Text="—" Style="{StaticResource Detail}"/></StackPanel></Grid></Border>
-    <Border Grid.Row="3" Style="{StaticResource Card}"><Grid><Border x:Name="ClashAccent" Width="3" Background="#8A8A8A" HorizontalAlignment="Left" Margin="0,10,0,10" IsHitTestVisible="False"/><StackPanel Margin="13,6"><TextBlock Text="Clash" Style="{StaticResource Caption}"/><TextBlock x:Name="ClashText" Text="正在读取…" Style="{StaticResource Value}" Margin="0,3,0,1"/><TextBlock x:Name="ClashDetail" Text="—" Style="{StaticResource Detail}"/><TextBlock x:Name="DetailText" Text="出口检测中…" Style="{StaticResource Detail}" Margin="0,2,0,0"/></StackPanel></Grid></Border>
-    <Grid Grid.Row="4" VerticalAlignment="Center"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="6"/><ColumnDefinition/><ColumnDefinition Width="6"/><ColumnDefinition/><ColumnDefinition Width="6"/><ColumnDefinition/></Grid.ColumnDefinitions>
-     <Button Grid.Column="0" Content="校园认证" Click="ShowCampus" Background="#006FBF" BorderBrush="#006FBF"/><Button Grid.Column="2" Content="应用热点" Click="HotspotClick"/><Button Grid.Column="4" Content="蓝牙音频" Click="BluetoothClick"/><Button Grid.Column="6" Content="收起" Click="HideClick"/>
-    </Grid>
-   </Grid>
-   <ScrollViewer Grid.Row="1" x:Name="CampusPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-    <ScrollViewer.Resources>
-     <Style TargetType="ScrollBar">
-      <Setter Property="Width" Value="8"/><Setter Property="Background" Value="Transparent"/>
-      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
-       <Grid Background="Transparent"><Track x:Name="PART_Track" IsDirectionReversed="True">
-        <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Background="Transparent" BorderThickness="0" Focusable="False"/></Track.DecreaseRepeatButton>
-        <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#697277" CornerRadius="3" Margin="1,0"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
-        <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Background="Transparent" BorderThickness="0" Focusable="False"/></Track.IncreaseRepeatButton>
-       </Track></Grid>
-      </ControlTemplate></Setter.Value></Setter>
+  <ResourceDictionary>
+   <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="Styles.xaml"/>
+    <ResourceDictionary Source="Light.xaml"/>
+   </ResourceDictionary.MergedDictionaries>
+   <Style x:Key="Page" TargetType="ScrollViewer">
+    <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+    <Setter Property="HorizontalScrollBarVisibility" Value="Disabled"/>
+   </Style>
+   <Style x:Key="Segments" TargetType="ListBox">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+    <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled"/>
+    <Setter Property="ItemsPanel"><Setter.Value><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></Setter.Value></Setter>
+    <Setter Property="ItemContainerStyle"><Setter.Value>
+     <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
      </Style>
-    </ScrollViewer.Resources>
-    <StackPanel Margin="0,0,5,0">
-     <Button Content="‹ 返回网络概览" Click="ShowDashboard" HorizontalAlignment="Left" Margin="0,0,0,11" Padding="9,5"/>
-     <TextBlock Text="校园网账号" FontSize="18" FontWeight="SemiBold"/><TextBlock Text="管理账号与自动认证" Style="{StaticResource Caption}" Margin="0,3,0,12"/>
-     <Border Style="{StaticResource Card}" Padding="12,11"><StackPanel>
-      <TextBlock Text="已保存的账号" FontSize="13" FontWeight="SemiBold"/><TextBlock x:Name="DefaultAccount" Text="自动认证账号：未设置" Style="{StaticResource Caption}" Margin="0,5,0,8"/>
-      <Grid><ListBox x:Name="Accounts" DisplayMemberPath="Display" MinHeight="56" MaxHeight="110" Padding="3" Background="#202427" Foreground="#F4F5F5" BorderBrush="#4A5256" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="AccountSelected"/>
-       <TextBlock Text="还没有保存账号" Foreground="#AAB2B6" FontSize="11" Margin="12,0" VerticalAlignment="Center" IsHitTestVisible="False"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding ElementName=Accounts, Path=Items.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+    </Setter.Value></Setter>
+   </Style>
+   <Style x:Key="Rate" TargetType="TextBlock">
+    <Setter Property="Foreground" Value="White"/><Setter Property="FontSize" Value="31"/>
+    <Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Typography.NumeralAlignment" Value="Tabular"/>
+   </Style>
+  </ResourceDictionary>
+ </Window.Resources>
+ <Border Background="{DynamicResource WindowSurface}" BorderBrush="{DynamicResource WindowEdge}" BorderThickness="1" Padding="0">
+  <Grid>
+   <Grid x:Name="FullPanel" Margin="17,0">
+   <Grid.RowDefinitions><RowDefinition Height="61"/><RowDefinition/><RowDefinition Height="38"/></Grid.RowDefinitions>
+   <DockPanel>
+    <Button DockPanel.Dock="Right" x:Name="ClosePanel" Content="&#xE711;" Style="{StaticResource Tool}"
+            Click="HideClick" ToolTip="收起 (Esc)" AutomationProperties.Name="收起"/>
+    <Button x:Name="PreferencesButton" DockPanel.Dock="Right" Click="ShowSettings" Content="&#xE713;" Style="{StaticResource Tool}"
+            ToolTip="偏好与诊断" AutomationProperties.Name="偏好与诊断"/>
+    <ToggleButton x:Name="PinPanel" DockPanel.Dock="Right" Width="32" Height="32"
+                  Cursor="Hand" ToolTip="固定面板，切换窗口时保持打开" AutomationProperties.Name="固定面板">
+     <ToggleButton.Template>
+      <ControlTemplate TargetType="ToggleButton">
+       <Border x:Name="Tile" Background="Transparent" CornerRadius="8">
+        <TextBlock x:Name="Pin" Style="{StaticResource Glyph}" Text="&#xE718;" Foreground="{DynamicResource Tools}" FontSize="15"/>
+       </Border>
+       <ControlTemplate.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tile" Property="Background" Value="{DynamicResource Selected}"/></Trigger>
+        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource Accent}"/><Setter TargetName="Tile" Property="BorderThickness" Value="1"/></Trigger>
+        <Trigger Property="IsChecked" Value="True">
+         <Setter TargetName="Tile" Property="Background" Value="{DynamicResource Selected}"/>
+         <Setter TargetName="Pin" Property="Foreground" Value="{DynamicResource Accent}"/>
+         <Setter TargetName="Pin" Property="Text" Value="&#xE77A;"/>
+        </Trigger>
+       </ControlTemplate.Triggers>
+      </ControlTemplate>
+     </ToggleButton.Template>
+    </ToggleButton>
+    <Button DockPanel.Dock="Right" x:Name="MiniButton" Click="OpenMini" Content="&#xE73F;" Style="{StaticResource Tool}"
+            Visibility="{Binding ElementName=DashboardPage, Path=Visibility}" AutomationProperties.Name="网速小窗" ToolTip="网速小窗，保持置顶 (Ctrl+M)"/>
+    <Grid>
+     <StackPanel Orientation="Horizontal" Visibility="{Binding ElementName=DashboardPage,Path=Visibility}">
+      <Border Width="29" Height="29" CornerRadius="9" Background="{DynamicResource PrimaryFill}" Margin="0,0,9,0">
+       <Path Width="20" Height="16" Stretch="Uniform" Stroke="White" StrokeThickness="2.1"
+             StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M1 11 H6 L10 2 L16 20 L20 11 H25"/>
+      </Border>
+      <TextBlock x:Name="Brand" Text="NetCenter" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
+      <StackPanel x:Name="OverallBadge" Orientation="Horizontal" Margin="14,0,0,0">
+       <Ellipse x:Name="OverallDot" Style="{StaticResource Dot}" Tag="{Binding Severity}"/>
+       <TextBlock x:Name="OverallText" Text="{Binding Overall, FallbackValue=检测中}" Style="{StaticResource Status}" Tag="{Binding Severity}" Margin="5,0,0,0"/>
+      </StackPanel>
+     </StackPanel>
+     <StackPanel Orientation="Horizontal">
+      <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers>
+       <DataTrigger Binding="{Binding ElementName=DashboardPage,Path=Visibility}" Value="Visible"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+      </Style.Triggers></Style></StackPanel.Style>
+      <Button Click="ShowDashboard" Style="{StaticResource Tool}" Margin="-4,0,6,0" Content="&#xE72B;" AutomationProperties.Name="‹ 返回网络概览" ToolTip="返回网络概览"/>
+      <Grid TextElement.FontSize="19" TextElement.FontWeight="SemiBold" VerticalAlignment="Center">
+       <TextBlock x:Name="CampusTitle" Text="校园网账号" Visibility="{Binding ElementName=CampusPage,Path=Visibility}"/>
+       <TextBlock x:Name="HistoryTitle" Text="连接记录" Visibility="{Binding ElementName=HistoryPage,Path=Visibility}"/>
+       <TextBlock x:Name="SettingsTitle" Text="偏好与诊断" Visibility="{Binding ElementName=SettingsPage,Path=Visibility}"/>
       </Grid>
-      <WrapPanel Margin="0,10,0,0"><Button Content="立即认证" Click="AuthenticateClick" Background="#006FBF" BorderBrush="#006FBF" Margin="0,0,6,6"/><Button Content="设为自动认证账号" Click="DefaultClick" Margin="0,0,6,6"/><Button Content="停止自动认证" Click="ClearDefaultClick" Margin="0,0,6,6"/><Button Content="删除" Click="DeleteClick" Margin="0,0,6,6"/></WrapPanel>
-      <TextBlock Text="已放行时不会注销当前会话。" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0"/>
-     </StackPanel></Border>
-     <Border Style="{StaticResource Card}" Padding="12,11" Margin="0,3,0,6"><StackPanel>
-      <TextBlock Text="添加或更新账号" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,11"/><TextBlock Text="账号名称"/><TextBox x:Name="AccountName" AutomationProperties.Name="账号名称"/><TextBlock Text="校园网账号"/><TextBox x:Name="UserId" AutomationProperties.Name="校园网账号"/><TextBlock Text="校园网密码"/><PasswordBox x:Name="Password" AutomationProperties.Name="校园网密码"/><Button Content="保存账号" Click="SaveClick" Background="#006FBF" BorderBrush="#006FBF" HorizontalAlignment="Left"/><TextBlock Text="密码由 Windows 当前账户加密保存。" Style="{StaticResource Caption}" Margin="0,9,0,0"/>
-     </StackPanel></Border>
+     </StackPanel>
+    </Grid>
+   </DockPanel>
+   <ScrollViewer Grid.Row="1" x:Name="DashboardPage" Style="{StaticResource Page}" SizeChanged="FitDashboard">
+    <StackPanel>
+     <Border x:Name="SpeedCard" CornerRadius="16" Padding="19,15,19,14" TextElement.Foreground="White">
+      <Border.Background>
+       <LinearGradientBrush StartPoint="0,0" EndPoint="1,0.85">
+        <GradientStop Color="{DynamicResource HeroStart}" Offset="0"/>
+        <GradientStop Color="{DynamicResource HeroMid}" Offset="0.62"/>
+        <GradientStop Color="{DynamicResource HeroEnd}" Offset="1"/>
+       </LinearGradientBrush>
+      </Border.Background>
+      <Grid>
+       <StackPanel x:Name="PausedCard" Visibility="Collapsed" Margin="4,9,4,11">
+        <StackPanel Orientation="Horizontal">
+         <TextBlock Style="{StaticResource Glyph}" Text="&#xE895;" FontSize="18" Margin="0,0,9,0"/>
+         <TextBlock Text="暂时无法获取网络状态" FontSize="17" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"/>
+        </StackPanel>
+        <TextBlock Text="采集已暂停，正在自动重试。此时无法判断网络是否断开。" TextWrapping="Wrap" Foreground="#EDF1FF" Margin="0,9,0,0" LineHeight="21"/>
+       </StackPanel>
+      <StackPanel x:Name="SamplingCard">
+       <DockPanel>
+        <Button x:Name="ToggleNotice" DockPanel.Dock="Right" Click="SwitchReadout" Style="{StaticResource Flat}" Foreground="White"
+                Padding="6,4" FontSize="11.5" VerticalAlignment="Center" Content="查看曲线" Visibility="Collapsed"/>
+        <Button x:Name="PrivacyToggle" DockPanel.Dock="Right" Click="TogglePrivacy" Style="{StaticResource Flat}" Foreground="White" Background="#1CFFFFFF"
+                Padding="8,4" FontSize="11.5" Margin="9,0,0,0" VerticalAlignment="Center"
+                Content="{Binding PrivacyLabel, FallbackValue=隐藏地址}" ToolTip="切换概览中网络名称与地址的显示"/>
+        <StackPanel>
+         <TextBlock x:Name="LinkText" Text="{Binding Link, FallbackValue=正在读取链路…}" FontSize="15" FontWeight="SemiBold"
+                    TextTrimming="CharacterEllipsis" ToolTip="{Binding Link}"/>
+         <TextBlock x:Name="LinkDetail" Text="{Binding Route, FallbackValue=正在检查网关}" Style="{StaticResource Caption}" Margin="0,2,0,0" Foreground="#DBE3FF"/>
+        </StackPanel>
+       </DockPanel>
+       <DockPanel x:Name="OutageRow" Visibility="Collapsed" Margin="{Binding ElementName=LiveRates, Path=Margin}"
+                  ToolTip="从本次监测到断开时开始估算。清空记录或采集中断会重新计时。">
+        <Viewbox DockPanel.Dock="Right" Width="47" Height="41" Margin="10,0,7,0" VerticalAlignment="Center">
+         <Canvas Width="48" Height="42">
+          <Path Stroke="#C9D3FF" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                Data="M2 13 Q6 9 10 8 M18 5 Q34 2 46 13 M9 21 Q13 18 17 17 M26 15 Q34 16 39 21 M16 29 Q21 25 25 26"/>
+          <Ellipse Canvas.Left="21" Canvas.Top="34" Width="6" Height="6" Fill="#C9D3FF"/>
+          <Path Stroke="White" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M6 3 L42 39"/>
+         </Canvas>
+        </Viewbox>
+        <StackPanel>
+         <TextBlock Text="本次监测到的断开时长" FontSize="12" Foreground="#E9EDFF"/>
+         <TextBlock x:Name="OutageValue" Text="{Binding OutageTime}" Style="{StaticResource Rate}" Height="43"/>
+        </StackPanel>
+       </DockPanel>
+       <UniformGrid x:Name="LiveRates" Rows="1" Margin="0,15,0,0">
+        <StackPanel>
+         <StackPanel Orientation="Horizontal">
+          <TextBlock Style="{StaticResource Glyph}" Text="&#xE74B;" FontSize="13" Margin="0,0,5,0"/>
+          <TextBlock Text="下载" FontSize="12"/>
+         </StackPanel>
+         <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="43">
+          <TextBlock x:Name="SpeedDown" Style="{StaticResource Rate}"><Run Text="{Binding DownValue, Mode=OneWay, FallbackValue=--}"/><Run Text="{Binding DownUnit, Mode=OneWay}" FontSize="14" FontWeight="Normal"/></TextBlock>
+         </Viewbox>
+        </StackPanel>
+        <StackPanel Margin="10,0,0,0">
+         <StackPanel Orientation="Horizontal" TextElement.Foreground="#99FFEB">
+          <TextBlock Style="{StaticResource Glyph}" Text="&#xE74A;" FontSize="13" Margin="0,0,5,0"/>
+          <TextBlock Text="上传" FontSize="12"/>
+         </StackPanel>
+         <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="43">
+          <TextBlock x:Name="SpeedUp" Style="{StaticResource Rate}"><Run Text="{Binding UpValue, Mode=OneWay, FallbackValue=--}"/><Run Text="{Binding UpUnit, Mode=OneWay}" FontSize="14" FontWeight="Normal"/></TextBlock>
+         </Viewbox>
+        </StackPanel>
+       </UniformGrid>
+       <Grid Margin="0,6,0,0">
+        <StackPanel x:Name="ChartArea">
+       <local:TrafficGraph x:Name="Traffic" Height="59" Margin="0,0,0,8" ClipToBounds="True"
+                           Focusable="True" Cursor="Cross" AutomationProperties.Name="下载和上传速度趋势"
+                           AutomationProperties.HelpText="左右箭头查看历史采样，空格固定或释放，Home 查看最早采样，End 返回峰值"/>
+       <TextBlock x:Name="TrafficReadout" Style="{StaticResource Caption}" AutomationProperties.LiveSetting="Polite"
+                  Text="{Binding ElementName=Traffic, Path=Readout}" Foreground="#EDF1FF" FontSize="11.5"
+                  ToolTip="悬停查看时间，单击固定或释放。也可用方向键和空格。两条曲线共用刻度。"/>
+        </StackPanel>
+        <Border x:Name="NoticePanel" MinHeight="83" Background="#21FFFFFF" Padding="12,8" CornerRadius="10" Visibility="Collapsed">
+         <DockPanel VerticalAlignment="Center">
+          <Button x:Name="NoticeAction" DockPanel.Dock="Right" Style="{StaticResource Flat}" Foreground="#29377F"
+                  Padding="10,7" Margin="6,0,0,0" Background="White" VerticalAlignment="Center"
+                  Content="{Binding Notice.Action}" Click="FollowNotice" FontSize="12" FontWeight="SemiBold"/>
+          <StackPanel VerticalAlignment="Center">
+           <TextBlock x:Name="NoticeTitle" Text="{Binding Notice.Title}" FontSize="15" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"/>
+           <TextBlock Text="{Binding Notice.Detail}" FontSize="12" TextWrapping="Wrap" Foreground="#E9EDFF" Margin="0,3,0,0"/>
+          </StackPanel>
+         </DockPanel>
+        </Border>
+       </Grid>
+      </StackPanel>
+      </Grid>
+     </Border>
+     <DockPanel x:Name="ServicesHeading" Height="44" Margin="3,0,0,0">
+      <Button DockPanel.Dock="Right" Click="ShowHistory" AutomationProperties.Name="查看连接记录" Style="{StaticResource Flat}" VerticalAlignment="Center">
+       <StackPanel Orientation="Horizontal">
+        <TextBlock Style="{StaticResource Glyph}" Text="&#xE81C;" FontSize="13" Margin="0,0,6,0"/>
+        <TextBlock Text="连接记录" FontSize="12"/>
+       </StackPanel>
+      </Button>
+      <TextBlock Text="网络服务" Style="{StaticResource Heading}"/>
+     </DockPanel>
+     <Border Style="{StaticResource Card}" Padding="4,2">
+      <StackPanel>
+       <Button x:Name="OpenCampus" Style="{StaticResource Service}" Click="ShowCampus" AutomationProperties.Name="校园网账号与认证" ToolTip="管理校园网账号及自动认证">
+        <DockPanel>
+         <Border Style="{StaticResource IconTile}"><TextBlock Style="{StaticResource Glyph}" Text="&#xE77B;"/></Border>
+         <TextBlock DockPanel.Dock="Right" Style="{StaticResource Arrow}"/>
+         <StackPanel VerticalAlignment="Center">
+          <DockPanel>
+           <TextBlock Text="校园认证" Style="{StaticResource Heading}" FontSize="14" Margin="0,0,12,0"/>
+           <TextBlock x:Name="PortalText" HorizontalAlignment="Right" Style="{StaticResource Status}" Tag="{Binding PortalSeverity}" Text="{Binding Portal, FallbackValue=读取中}"/>
+          </DockPanel>
+          <TextBlock x:Name="PortalDetail" Style="{StaticResource Caption}" Text="{Binding PortalDetail}" Margin="0,3,0,0"/>
+         </StackPanel>
+        </DockPanel>
+       </Button>
+       <Border Style="{StaticResource Separator}" Margin="59,0,12,0"/>
+       <Button x:Name="OpenHotspot" Style="{StaticResource Service}" Click="HotspotClick" AutomationProperties.Name="热点设置" ToolTip="打开 Windows 移动热点设置，策略操作在托盘右键菜单中">
+        <DockPanel>
+         <Border Style="{StaticResource IconTile}" Background="{DynamicResource HotspotFill}" TextElement.Foreground="{DynamicResource HotspotInk}"><TextBlock Style="{StaticResource Glyph}" Text="&#xE88A;" FontSize="18"/></Border>
+         <TextBlock DockPanel.Dock="Right" Style="{StaticResource Arrow}"/>
+         <StackPanel VerticalAlignment="Center">
+          <DockPanel>
+           <TextBlock Text="移动热点" Style="{StaticResource Heading}" FontSize="14" Margin="0,0,12,0"/>
+           <TextBlock x:Name="HotspotText" HorizontalAlignment="Right" Style="{StaticResource Status}" Tag="{Binding HotspotSeverity}" Text="{Binding Hotspot, FallbackValue=读取中}"/>
+          </DockPanel>
+          <TextBlock x:Name="HotspotDetail" Style="{StaticResource Caption}" Text="{Binding HotspotDetail}" Margin="0,3,0,0"/>
+         </StackPanel>
+        </DockPanel>
+       </Button>
+       <Border Style="{StaticResource Separator}" Margin="59,0,12,0"/>
+       <Button x:Name="ProxyDetails" Style="{StaticResource Service}" Click="ToggleProxyDetails" AutomationProperties.Name="Clash 连接详情" ToolTip="查看出口地址和 ChatGPT 探测结果">
+        <DockPanel>
+         <Border Style="{StaticResource IconTile}" Background="{DynamicResource GuardFill}" TextElement.Foreground="{DynamicResource GuardInk}"><TextBlock Style="{StaticResource Glyph}" Text="&#xEA18;" FontSize="17"/></Border>
+         <TextBlock x:Name="ProxyArrow" DockPanel.Dock="Right" Style="{StaticResource Arrow}" Text="&#xE70D;"/>
+         <StackPanel VerticalAlignment="Center">
+          <DockPanel>
+           <TextBlock Text="Clash" Style="{StaticResource Heading}" Margin="0,0,12,0"/>
+           <TextBlock x:Name="ClashText" HorizontalAlignment="Right" Style="{StaticResource Status}" Tag="{Binding GuardSeverity}" Text="{Binding Clash, FallbackValue=读取中}"/>
+          </DockPanel>
+          <TextBlock x:Name="ClashDetail" Style="{StaticResource Caption}" Text="{Binding Guard}" ToolTip="{Binding Probe}" Margin="0,3,0,0"/>
+         </StackPanel>
+        </DockPanel>
+       </Button>
+       <StackPanel x:Name="ProxyPanel" Visibility="Collapsed" Margin="59,0,14,12">
+        <TextBlock x:Name="DetailText" Style="{StaticResource Caption}" Text="{Binding Egress}" TextWrapping="Wrap"/>
+        <TextBlock Style="{StaticResource Caption}" Text="{Binding ProbeResult}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+       </StackPanel>
+       <Border Style="{StaticResource Separator}" Margin="59,0,12,0"/>
+       <Button x:Name="OpenBluetooth" Style="{StaticResource Service}" Click="BluetoothClick" AutomationProperties.Name="蓝牙音频" Height="58">
+        <DockPanel>
+         <Border Style="{StaticResource IconTile}" Background="{DynamicResource AudioFill}" TextElement.Foreground="{DynamicResource AudioInk}"><TextBlock Style="{StaticResource Glyph}" Text="&#xE702;" FontSize="18"/></Border>
+         <TextBlock DockPanel.Dock="Right" Style="{StaticResource Arrow}" Text="&#xE8A7;"/>
+         <TextBlock Text="蓝牙音频" Style="{StaticResource Heading}" FontSize="14"/>
+         <TextBlock Style="{StaticResource Caption}" HorizontalAlignment="Right" VerticalAlignment="Center" Text="打开接收器"/>
+        </DockPanel>
+       </Button>
+      </StackPanel>
+     </Border>
     </StackPanel>
    </ScrollViewer>
-   <TextBlock x:Name="StatusText" Grid.Row="2" Foreground="#B6BDC0" VerticalAlignment="Bottom" FontSize="10.5" TextTrimming="CharacterEllipsis" Text="正在更新网络状态…"/>
+   <ScrollViewer Grid.Row="1" x:Name="CampusPage" Visibility="Collapsed" Style="{StaticResource Page}">
+    <StackPanel>
+     <Border Style="{StaticResource Card}">
+      <StackPanel>
+       <DockPanel Margin="0,0,0,10">
+        <TextBlock Text="已保存的账号" Style="{StaticResource Heading}" Margin="0,0,12,0"/>
+        <TextBlock x:Name="DefaultAccount" Text="自动认证账号：未设置" Style="{StaticResource Caption}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+       </DockPanel>
+       <Grid>
+        <ListBox x:Name="Accounts" DisplayMemberPath="Display" MinHeight="68" MaxHeight="74" Padding="0" Background="Transparent" BorderThickness="0"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="AccountSelected" AutomationProperties.Name="已保存的账号">
+         <ListBox.ItemContainerStyle>
+          <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+           <Setter Property="AutomationProperties.Name" Value="{Binding Display}"/>
+           <Setter Property="ToolTip" Value="{Binding Display}"/>
+          </Style>
+         </ListBox.ItemContainerStyle>
+        </ListBox>
+        <TextBlock Text="还没有保存账号，请在下方添加" VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False">
+         <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+          <Setter Property="Visibility" Value="Collapsed"/>
+          <Style.Triggers><DataTrigger Binding="{Binding ElementName=Accounts, Path=Items.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+         </Style></TextBlock.Style>
+        </TextBlock>
+       </Grid>
+       <UniformGrid x:Name="ProfileCommands" Columns="2" Margin="-4,7,-4,0">
+        <Button x:Name="AuthenticateAccount" IsEnabled="False" Content="立即认证" Click="AuthenticateClick" Style="{StaticResource Primary}" Margin="4" Height="34"/>
+        <Button x:Name="SetDefaultAccount" IsEnabled="False" Content="设为自动认证账号" Click="DefaultClick" Margin="4" Height="34"/>
+        <Button x:Name="RemoveAccount" IsEnabled="False" Content="删除" Click="DeleteClick" Style="{StaticResource Flat}" Foreground="{DynamicResource Danger}" Margin="4"/>
+        <Button x:Name="StopAutomatic" IsEnabled="False" Content="停止自动认证" Click="ClearDefaultClick" Style="{StaticResource Flat}" Margin="4"/>
+       </UniformGrid>
+       <TextBlock Text="更换自动认证账号不会注销当前连接。" Style="{StaticResource Caption}" Margin="0,5,0,0"/>
+      </StackPanel>
+     </Border>
+     <Border x:Name="Editor" Style="{StaticResource Card}" Margin="0,12,0,0">
+      <StackPanel>
+       <DockPanel Margin="0,0,0,8">
+        <Button Content="＋ 新增" Click="NewAccount" DockPanel.Dock="Right" Style="{StaticResource Flat}" ToolTip="清空编辑框，准备添加另一个账号" AutomationProperties.Name="新增账号"/>
+        <TextBlock Text="账号资料" Style="{StaticResource Heading}"/>
+       </DockPanel>
+       <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="85"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+        <TextBlock Text="账号名称" VerticalAlignment="Center"/>
+        <TextBox x:Name="AccountName" Grid.Column="1" AutomationProperties.Name="账号名称" ToolTip="输入已有名称将更新该账号"/>
+        <TextBlock Text="校园网账号" Grid.Row="1" VerticalAlignment="Center"/>
+        <TextBox x:Name="UserId" Grid.Row="1" Grid.Column="1" AutomationProperties.Name="校园网账号"/>
+        <TextBlock Text="校园网密码" Grid.Row="2" VerticalAlignment="Center"/>
+        <PasswordBox x:Name="Password" Grid.Row="2" Grid.Column="1" AutomationProperties.Name="校园网密码"/>
+       </Grid>
+       <TextBlock Text="同名保存会更新账号。密码在本地加密，门户使用 HTTP。" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,7,0,12"/>
+       <Button Content="保存账号" Click="SaveClick" Style="{StaticResource Primary}" Height="36"/>
+      </StackPanel>
+     </Border>
+    </StackPanel>
+   </ScrollViewer>
+   <ScrollViewer Grid.Row="1" x:Name="SettingsPage" Visibility="Collapsed" Style="{StaticResource Page}">
+    <StackPanel>
+     <Border Style="{StaticResource Card}" Padding="18,17">
+      <StackPanel>
+       <DockPanel Margin="0,0,0,9">
+        <TextBlock Text="外观" Style="{StaticResource Heading}"/>
+        <TextBlock Style="{StaticResource Caption}" HorizontalAlignment="Right" VerticalAlignment="Center" Text="选择即可预览，保存后生效"/>
+       </DockPanel>
+       <Border Background="{DynamicResource TrackFill}" CornerRadius="9" Padding="3" Margin="0,0,0,11">
+        <UniformGrid Rows="1">
+         <RadioButton x:Name="LightMode" Content="浅色" Tag="&#xE706;" AutomationProperties.Name="浅色外观" GroupName="Theme" Style="{StaticResource ThemeChoice}" IsChecked="True"/>
+         <RadioButton x:Name="DarkMode" Content="深色" Tag="&#xE708;" AutomationProperties.Name="深色外观" GroupName="Theme" Style="{StaticResource ThemeChoice}"/>
+         <RadioButton x:Name="SystemMode" Content="跟随系统" Tag="&#xE7F4;" AutomationProperties.Name="跟随系统" GroupName="Theme" Style="{StaticResource ThemeChoice}"
+                      ToolTip="使用 Windows 的应用颜色设置。无法读取时沿用原配色。"/>
+        </UniformGrid>
+       </Border>
+       <CheckBox x:Name="HideAddresses" Content="隐藏网络名称和 IP 地址"/>
+       <CheckBox x:Name="PauseProbes" Content="暂停公网出口与 ChatGPT 探测" Margin="0,7,0,0"/>
+       <TextBlock Text="校园门户检查和已启用的自动认证仍会运行。" Style="{StaticResource Caption}" Margin="0,3,0,0" TextWrapping="Wrap"/>
+       <Border Style="{StaticResource Separator}" Margin="0,12"/>
+       <TextBlock Text="网速刷新间隔" FontWeight="SemiBold"/>
+       <Border Background="{DynamicResource TrackFill}" CornerRadius="9" Margin="0,9,0,13" Padding="3">
+        <ListBox x:Name="RefreshRate" Style="{StaticResource Segments}" AutomationProperties.Name="刷新间隔">
+         <ListBoxItem Content="默认"/><ListBoxItem Content="1 秒"/><ListBoxItem Content="2 秒"/><ListBoxItem Content="5 秒"/>
+        </ListBox>
+       </Border>
+       <Button x:Name="SaveSettings" Content="保存偏好" Click="ApplySettings" Height="38" Style="{StaticResource Primary}"/>
+      </StackPanel>
+     </Border>
+     <Border Style="{StaticResource Card}" Padding="18,17" Margin="0,12,0,0">
+      <StackPanel>
+       <TextBlock Text="连接诊断" Style="{StaticResource Heading}"/>
+       <TextBlock Text="{Binding Advice, FallbackValue=正在等待网络状态…}" TextWrapping="Wrap" LineHeight="21" Foreground="{DynamicResource Muted}" Margin="0,9,0,15"/>
+       <UniformGrid Columns="2" Margin="-4,0">
+        <Button x:Name="CopySummary" Content="复制诊断摘要" Click="CopyDiagnostics" Margin="4,0" ToolTip="仅复制状态，不含账号、地址和网络名称"/>
+        <Button x:Name="NetworkSettings" Content="Windows 网络设置" Click="OpenNetworkSettings" Margin="4,0"/>
+       </UniformGrid>
+      </StackPanel>
+     </Border>
+    </StackPanel>
+   </ScrollViewer>
+   <DockPanel Grid.Row="1" x:Name="HistoryPage" Visibility="Collapsed">
+    <Border DockPanel.Dock="Top" Background="{DynamicResource TrackFill}" CornerRadius="9" Padding="3">
+     <ListBox x:Name="HistoryFilter" SelectedIndex="0" Style="{StaticResource Segments}" AutomationProperties.Name="筛选连接记录">
+      <ListBoxItem Content="全部"/><ListBoxItem x:Name="NetworkFilter" Content="网络"/>
+      <ListBoxItem x:Name="PortalFilter" Content="校园认证"/><ListBoxItem x:Name="ServicesFilter" Content="服务"/>
+     </ListBox>
+    </Border>
+     <DockPanel x:Name="HistoryCommands" DockPanel.Dock="Top" Margin="3,5,0,6">
+      <Button x:Name="ClearEvents" Content="清空记录" Style="{StaticResource Flat}" Click="RequestClearHistory" DockPanel.Dock="Right"
+             Foreground="{DynamicResource Muted}" IsEnabled="{Binding ElementName=Events, Path=HasItems}"/>
+     <Button x:Name="CopyEvents" Content="复制记录" Style="{StaticResource Flat}" Click="CopyHistory" DockPanel.Dock="Right"
+             IsEnabled="{Binding ElementName=Events, Path=HasItems}" ToolTip="复制当前分类下的所有记录，不含账号、网络名称或 IP (Ctrl+C)"/>
+     <StackPanel Orientation="Horizontal">
+      <TextBlock x:Name="HistoryCount" Style="{StaticResource Caption}" VerticalAlignment="Center" ToolTip="仅保留本次运行的最近 50 条变化，不含账号、网络名称和地址"
+                 Text="{Binding ElementName=Events, Path=Items.Count, StringFormat={}{0} 条 · 退出即清除}"/>
+      <Button x:Name="NewestEvent" Click="ShowNewestEvent" Style="{StaticResource Flat}" Visibility="Collapsed"
+              AutomationProperties.Name="回到最新记录" ToolTip="回到最新记录 (Ctrl+Home)">
+       <StackPanel Orientation="Horizontal">
+        <TextBlock Style="{StaticResource Glyph}" Text="&#xE74A;" FontSize="12" Margin="0,0,5,0"/>
+        <TextBlock Text="回到最新"/>
+       </StackPanel>
+      </Button>
+     </StackPanel>
+    </DockPanel>
+     <DockPanel x:Name="ClearPrompt" DockPanel.Dock="Top" Margin="3,5,0,6" Visibility="Collapsed">
+      <Button x:Name="CancelClear" Content="取消" DockPanel.Dock="Right" Style="{StaticResource Flat}" Click="CancelClearHistory"/>
+      <Button x:Name="ConfirmClear" Content="确认清空" DockPanel.Dock="Right" Style="{StaticResource Flat}" Click="ClearHistory"
+              Foreground="{DynamicResource Danger}"/>
+      <TextBlock Text="清空全部记录？本次流量会保留" Style="{StaticResource Caption}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+     </DockPanel>
+     <ScrollViewer x:Name="HistoryList" Style="{StaticResource Page}" ScrollChanged="HistoryScrolled" AutomationProperties.Name="流量与连接时间线">
+     <StackPanel>
+     <Border Style="{StaticResource Card}" Margin="0,0,0,10" Padding="14,11"
+             ToolTip="只累加本次运行中成功读取的有线和 Wi-Fi 网卡字节差值，含局域网传输。缺失时段不补算。">
+      <DockPanel>
+       <Button x:Name="ResetTotals" DockPanel.Dock="Right" Style="{StaticResource Flat}" VerticalAlignment="Center"
+               Content="重置流量" Click="ClearTotals" IsEnabled="False" ToolTip="仅清零本次流量，不清除连接记录"/>
+       <UniformGrid Rows="1">
+        <StackPanel>
+         <TextBlock Text="↓ 本次下载" Style="{StaticResource Caption}" Foreground="{DynamicResource Accent}"/>
+         <TextBlock x:Name="TotalDown" Text="—" FontSize="19" FontWeight="SemiBold" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+        <StackPanel>
+         <TextBlock Text="↑ 本次上传" Style="{StaticResource Caption}" Foreground="{DynamicResource HotspotInk}"/>
+         <TextBlock x:Name="TotalUp" Text="—" FontSize="19" FontWeight="SemiBold" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+       </UniformGrid>
+      </DockPanel>
+     </Border>
+     <TextBlock x:Name="EmptyHistory" Text="暂无记录，连接状态变化后会显示在这里。" HorizontalAlignment="Center" Margin="0,14">
+      <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource Caption}"><Style.Triggers>
+       <DataTrigger Binding="{Binding ElementName=Events, Path=HasItems}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+      </Style.Triggers></Style></TextBlock.Style>
+     </TextBlock>
+     <ItemsControl x:Name="Events" AutomationProperties.Name="本次运行的连接记录">
+        <ItemsControl.ItemContainerStyle>
+         <Style TargetType="ContentPresenter">
+          <Setter Property="AutomationProperties.Name" Value="{Binding Title}"/>
+          <Setter Property="AutomationProperties.HelpText" Value="{Binding Detail}"/>
+          <Setter Property="AutomationProperties.ItemStatus" Value="{Binding Time}"/>
+         </Style>
+        </ItemsControl.ItemContainerStyle>
+      <ItemsControl.Template>
+       <ControlTemplate TargetType="ItemsControl">
+        <Border Style="{StaticResource Card}" Padding="17,9">
+         <Grid>
+          <Border Background="{DynamicResource Line}" HorizontalAlignment="Left" Width="1" Margin="7,18,0,36"/>
+          <ItemsPresenter/>
+         </Grid>
+        </Border>
+        <ControlTemplate.Triggers><Trigger Property="HasItems" Value="False"><Setter Property="Visibility" Value="Collapsed"/></Trigger></ControlTemplate.Triggers>
+       </ControlTemplate>
+      </ItemsControl.Template>
+      <ItemsControl.ItemTemplate>
+       <DataTemplate>
+        <DockPanel Margin="0,9">
+         <Border Width="15" Height="15" Margin="0,3,12,0" CornerRadius="8" Background="{DynamicResource Surface}" VerticalAlignment="Top">
+          <Ellipse Style="{StaticResource Dot}" Tag="{Binding Severity}" Width="9" Height="9"/>
+         </Border>
+         <StackPanel>
+          <DockPanel>
+           <TextBlock DockPanel.Dock="Right" Style="{StaticResource Caption}" Text="{Binding Time}" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+           <TextBlock Text="{Binding Title}" Style="{StaticResource Heading}" FontSize="14"/>
+          </DockPanel>
+          <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+         </StackPanel>
+        </DockPanel>
+       </DataTemplate>
+      </ItemsControl.ItemTemplate>
+     </ItemsControl>
+     </StackPanel>
+    </ScrollViewer>
+   </DockPanel>
+   <DockPanel Grid.Row="2">
+    <Button x:Name="DemoSwitch" DockPanel.Dock="Right" Click="NextDemo" Style="{StaticResource Flat}" FontSize="12" Content="切换场景" Visibility="Collapsed" VerticalAlignment="Center" ToolTip="依次模拟待认证、断网、校外 Wi-Fi 和校园有线网络"/>
+    <TextBlock x:Name="StatusText" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="3,0,0,0"
+              Text="正在更新网络状态…" AutomationProperties.LiveSetting="Polite"/>
+   </DockPanel>
+   </Grid>
+   <DockPanel x:Name="MiniPanel" Visibility="Collapsed" Margin="8,0">
+    <Button DockPanel.Dock="Right" x:Name="MiniClose" Click="HideClick" Content="&#xE711;" Style="{StaticResource Tool}" Width="26" FontSize="12" ToolTip="收起 (Esc)" AutomationProperties.Name="收起小窗"/>
+    <Button DockPanel.Dock="Right" x:Name="RestoreButton" Click="RestorePanel" Content="&#xE740;" Style="{StaticResource Tool}" Width="28" FontSize="14" ToolTip="展开网络概览 (Ctrl+M)" AutomationProperties.Name="展开网络概览"/>
+    <Grid Background="Transparent" Cursor="SizeAll" MouseLeftButtonDown="DragMini" ToolTip="拖动小窗，双击展开概览">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+     <Ellipse Margin="8,0,9,0" x:Name="MiniDot" Style="{StaticResource Dot}" Tag="{Binding Severity}" AutomationProperties.Name="{Binding Overall}"/>
+     <Border x:Name="MiniReasonTile" Background="{DynamicResource TrackFill}" CornerRadius="7" Padding="6,5"
+             VerticalAlignment="Center" Margin="0,0,4,0" Visibility="Collapsed" ToolTip="{Binding Notice.Title}">
+      <TextBlock x:Name="MiniReason" Text="{Binding Notice.ShortLabel}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Caution}"/>
+     </Border>
+     <TextBlock Grid.Column="1" Grid.ColumnSpan="2" x:Name="MiniPaused" Visibility="Collapsed" Text="采集暂停，正在重试"
+                AutomationProperties.LiveSetting="Polite" Foreground="{DynamicResource Caution}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="4,0,0,0"/>
+     <DockPanel x:Name="MiniOutage" Grid.Column="1" Grid.ColumnSpan="2" Margin="4,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
+      <TextBlock x:Name="MiniOutageLabel" Text="网络已断开" Foreground="{DynamicResource Danger}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+      <TextBlock x:Name="MiniOutageValue" Text="{Binding OutageTime}" HorizontalAlignment="Center" FontSize="18" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"/>
+     </DockPanel>
+     <StackPanel x:Name="MiniDownload" Grid.Column="1" VerticalAlignment="Center" Margin="4,0,0,0">
+      <TextBlock x:Name="MiniDownloadLabel" Text="↓ 下载" FontSize="11" Foreground="{DynamicResource Accent}"/>
+      <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="21" Margin="0,0,5,0">
+       <TextBlock x:Name="MiniDown" Text="{Binding Down, FallbackValue=--}" FontWeight="SemiBold" FontSize="15"/>
+      </Viewbox>
+     </StackPanel>
+     <StackPanel x:Name="MiniUpload" Grid.Column="2" VerticalAlignment="Center" Margin="4,0,0,0">
+      <TextBlock Text="↑ 上传" FontSize="11" Foreground="{DynamicResource HotspotInk}"/>
+      <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="21">
+       <TextBlock x:Name="MiniUp" Text="{Binding Up, FallbackValue=--}" FontWeight="SemiBold" FontSize="15"/>
+      </Viewbox>
+     </StackPanel>
+    </Grid>
+   </DockPanel>
   </Grid>
  </Border>
 </Window>

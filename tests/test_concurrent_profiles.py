@@ -1,4 +1,5 @@
 import json
+import msvcrt
 import os
 import subprocess
 import sys
@@ -9,6 +10,38 @@ from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
 class ConcurrentProfileTests(unittest.TestCase):
+    def test_empty_lock_file_is_never_initialized_outside_the_lock(self):
+        # Simulate another process already owning byte zero of a new, empty file.
+        # A contender must wait, without first writing to that protected byte.
+        with tempfile.TemporaryDirectory(prefix="netcenter-empty-lock-") as tmp:
+            marker = Path(tmp) / ".profiles.lock"
+            program = """
+import sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from profile_lock import profile_lock
+try:
+    with profile_lock(Path(sys.argv[2]), timeout=0.15):
+        print("acquired")
+except TimeoutError:
+    print("busy")
+"""
+            def contender():
+                result = subprocess.run([sys.executable, "-c", program, str(ROOT / "src"), tmp],
+                                        capture_output=True, timeout=5)
+                self.assertEqual(result.returncode, 0, result.stderr.decode(errors="replace"))
+                return result.stdout.strip()
+
+            with marker.open("w+b") as owner:
+                msvcrt.locking(owner.fileno(), msvcrt.LK_NBLCK, 1)
+                try:
+                    self.assertEqual(contender(), b"busy")
+                finally:
+                    owner.seek(0)
+                    msvcrt.locking(owner.fileno(), msvcrt.LK_UNLCK, 1)
+            self.assertEqual(contender(), b"acquired")
+            self.assertEqual(marker.stat().st_size, 0)
+
     def test_concurrent_profile_saves_keep_both_accounts(self):
         with tempfile.TemporaryDirectory(prefix='netcenter-concurrency-') as data:
             env=dict(os.environ,NETCENTER_DATA_DIR=data,PYTHONIOENCODING='utf-8')

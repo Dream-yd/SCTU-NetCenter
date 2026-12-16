@@ -1,4 +1,5 @@
 ﻿$ErrorActionPreference='Stop'
+& (Join-Path $PSScriptRoot 'Assert-VmDesktop.ps1')
 Add-Type -AssemblyName UIAutomationClient, System.Windows.Forms
 Add-Type @"
 using System;
@@ -19,8 +20,13 @@ try {
  $condition=New-Object System.Windows.Automation.AndCondition($pidCondition,$nameCondition)
  $win=$null; for($i=0;$i -lt 80 -and -not $win;$i++){Start-Sleep -Milliseconds 100;$win=[System.Windows.Automation.AutomationElement]::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children,$condition)}
  if(-not $win){throw 'Panel did not appear'}
- [void][FocusNative]::SetForegroundWindow([IntPtr]$win.Current.NativeWindowHandle)
- Start-Sleep -Seconds 2
+ for ($i=0; $i -lt 10; $i++) {
+  if ([FocusNative]::GetForegroundWindow() -eq [IntPtr]$win.Current.NativeWindowHandle) { break }
+  try { $win.SetFocus() } catch { }
+  [void][FocusNative]::SetForegroundWindow([IntPtr]$win.Current.NativeWindowHandle)
+  Start-Sleep -Milliseconds 150
+ }
+ Start-Sleep -Milliseconds 800
  if([FocusNative]::GetForegroundWindow() -ne [IntPtr]$win.Current.NativeWindowHandle){throw 'Could not activate the NetCenter panel'}
  $form=New-Object System.Windows.Forms.Form
  $form.Text='NetCenter focus-test'; $form.ShowInTaskbar=$false; $form.StartPosition='Manual'; $form.Location=New-Object System.Drawing.Point(-3000,-3000)

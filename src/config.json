@@ -1,6 +1,4 @@
 {
-  "campusDir": "E:\\CampusAuth",
-  "hotspotDir": "E:\\MobileHotspotKeeper",
   "refreshSeconds": 1,
   "linkSeconds": 2,
   "probeSeconds": 10,
@@ -13,5 +11,6 @@
   "gptSeconds": 15,
   "directIpUrl": "https://myip.ipip.net",
   "proxyIpUrl": "https://ipinfo.io/json",
-  "egressSeconds": 30
+  "egressSeconds": 30,
+  "externalProbes": true
 }

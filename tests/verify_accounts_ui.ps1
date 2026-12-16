@@ -24,13 +24,13 @@ public static class TestWindows {
 }
 "@
 $exe=if($env:NETCENTER_TEST_EXE){$env:NETCENTER_TEST_EXE}else{Join-Path (Split-Path $PSScriptRoot -Parent) 'app\bin\Debug\net8.0-windows\NetCenter.exe'}
-$process=Start-Process -FilePath $exe -PassThru
+$process=Start-Process -FilePath $exe -ArgumentList '--pin' -PassThru
 function Find-Element($container,$property,$value,$maxAttempts=80){
  $condition=New-Object System.Windows.Automation.PropertyCondition($property,$value)
  $handle=[IntPtr]$container.Current.NativeWindowHandle
  for($i=0;$i -lt $maxAttempts;$i++){
-  $fresh=if($handle -ne [IntPtr]::Zero){[System.Windows.Automation.AutomationElement]::FromHandle($handle)}else{$container}
-  $element=$fresh.FindFirst([System.Windows.Automation.TreeScope]::Descendants,$condition)
+  $fresh=[System.Windows.Automation.AutomationElement]::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children,$script:condition)
+  $element=if($fresh -and [IntPtr]$fresh.Current.NativeWindowHandle -eq $handle){$fresh.FindFirst([System.Windows.Automation.TreeScope]::Descendants,$condition)}
   if($element){return $element}
   Start-Sleep -Milliseconds 100
  }
@@ -45,16 +45,26 @@ try {
  $condition=New-Object System.Windows.Automation.AndCondition($pidCondition,$nameCondition)
  $window=$null; for($i=0;$i -lt 80 -and -not $window;$i++){Start-Sleep -Milliseconds 100; $window=[System.Windows.Automation.AutomationElement]::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children,$condition)}
  if(-not $window){throw 'Window did not appear'}
- [void][TestWindows]::SetForegroundWindow([IntPtr]$window.Current.NativeWindowHandle)
- if([TestWindows]::GetForegroundWindow() -ne [IntPtr]$window.Current.NativeWindowHandle){throw 'Could not activate the test panel'}
+ # UI Automation patterns operate on this process's elements without stealing desktop focus.
+ # Foreground behavior has a separate interactive test in verify_focus.ps1.
  Invoke-ByName $window '校园网账号与认证'
  $store=Join-Path $env:NETCENTER_DATA_DIR 'accounts.json'
  for($index=1;$index -le 2;$index++){
+  if ($index -eq 2) {
+   Invoke-ByName $window '新增账号'
+   Wait-Until {
+    $nameField=Find-Element $window ([System.Windows.Automation.AutomationElement]::AutomationIdProperty) 'AccountName' 1
+    $userField=Find-Element $window ([System.Windows.Automation.AutomationElement]::AutomationIdProperty) 'UserId' 1
+    return $nameField.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).Current.Value -eq '' -and $userField.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).Current.Value -eq ''
+   } 'New profile did not reset both fields'
+  }
   Set-ById $window 'AccountName' "profile$index"
   Set-ById $window 'UserId' "student$index"
   Set-ById $window 'Password' "secret$index"
   Invoke-ByName $window '保存账号'
-  Wait-Until { if(-not (Test-Path -LiteralPath $store)){return $false}; try {$json=Get-Content -LiteralPath $store -Raw -Encoding UTF8 | ConvertFrom-Json; return @($json.PSObject.Properties).Count -eq $index}catch{return $false} } 'Account save did not finish'
+  Wait-Until { if(-not (Test-Path -LiteralPath $store)){return $false}; try {$json=Get-Content -LiteralPath $store -Raw -Encoding UTF8 | ConvertFrom-Json; return @($json.PSObject.Properties).Count -eq $index}catch{return $false} } "Account save $index did not finish"
+  [void](Find-Element $window ([System.Windows.Automation.AutomationElement]::NameProperty) "profile$index   ·   student$index")
+  Wait-Until { try { $status=Find-Element $window ([System.Windows.Automation.AutomationElement]::AutomationIdProperty) 'StatusText' 1; return $status.Current.Name -eq '账号已保存' } catch { return $false } } 'Save completion not displayed'
  }
  $raw=Get-Content -LiteralPath $store -Raw -Encoding UTF8
  if($raw -match 'secret1|secret2'){throw 'Passwords appeared as plaintext'}
@@ -63,6 +73,7 @@ try {
  $selection=$null
  while($item -and -not $selection){if($item.TryGetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern,[ref]$selection)){break}; $item=$walker.GetParent($item)}
  if(-not $selection){throw 'Account list item is not selectable'}
+ if(-not $selection.Current.IsSelected){throw 'The newly saved profile should stay selected'}
  $selection.Select()
  Invoke-ByName $window '设为自动认证账号'
  $defaults=Join-Path $env:NETCENTER_DATA_DIR 'default.json'
@@ -108,9 +119,18 @@ try {
   $process.Refresh()
   $fresh=[System.Windows.Automation.AutomationElement]::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children,$condition)
   $nodes=if($fresh){$fresh.FindAll([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.Condition]::TrueCondition)}else{$null}
-  $names=if($nodes){@($nodes | ForEach-Object {$_.Current.Name} | Where-Object {$_} | Select-Object -First 20)}else{@()}
-  $storeRaw=if($store -and (Test-Path -LiteralPath $store)){Get-Content -LiteralPath $store -Raw -Encoding UTF8}else{'missing'}
-  Write-Output ('DIAGNOSTIC exited='+$process.HasExited+' originalHandle='+$window.Current.NativeWindowHandle+' nativeVisible='+[TestWindows]::IsWindowVisible([IntPtr]$window.Current.NativeWindowHandle)+' foreground='+[TestWindows]::GetForegroundWindow()+' fresh='+[bool]$fresh+' childCount='+$(if($nodes){$nodes.Count}else{0})+' names='+($names -join '|')+' store='+$storeRaw)
+  $status=if($fresh){$fresh.FindFirst([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::AutomationIdProperty,'StatusText'))}
+  $phase=if($status){switch -Wildcard ($status.Current.Name){'账号操作失败：请填写*'{'empty-input'} '账号操作失败：文件正在使用*'{'file-locked'} '账号操作失败：*'{'backend-error'} '账号已保存'{'saved'} '正在更新账号*'{'writing'} default{'other'}}}else{'unavailable'}
+  Write-Output "Phase=$phase"
+  foreach($node in $nodes) {
+    $kind=$node.Current.ControlType.ProgrammaticName
+    if ($kind -eq 'ControlType.ListItem' -or $node.Current.AutomationId -eq 'Accounts') {
+      $label=$node.Current.Name
+      $safe=if ($label -match '^profile[12]\s+·\s+student[12]$') { 'expected' } elseif ($label -match '^Profile \{') {'record'} else {'unknown'}
+      Write-Output "Control=$kind Size=$($node.Current.BoundingRectangle.Size) NameFormat=$safe Length=$($label.Length) Offscreen=$($node.Current.IsOffscreen)"
+    }
+  }
+  Write-Output ('DIAGNOSTIC exited='+$process.HasExited+' visible='+[TestWindows]::IsWindowVisible([IntPtr]$window.Current.NativeWindowHandle)+' fresh='+[bool]$fresh+' childCount='+$(if($nodes){$nodes.Count}else{0}))
  } catch { Write-Output ('DIAGNOSTIC FAILURE '+$_.Exception.Message) }
 
  throw

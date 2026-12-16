@@ -44,6 +44,22 @@ try {
     await File.WriteAllTextAsync(backend, "import sys\nsys.stdin.read()\nsys.stderr.write('认证服务出错')\nsys.exit(2)\n", new UTF8Encoding(false));
     try { await BackendProcessRunner.RunAsync(python, backend, "{}"); throw new Exception("Nonzero backend exit was accepted"); }
     catch (InvalidOperationException ex) when (ex.Message.Contains("认证服务出错")) { }
+    await File.WriteAllTextAsync(backend, "import time\ntime.sleep(30)\n", new UTF8Encoding(false));
+    try
+    {
+        await BackendProcessRunner.RunAsync(python, backend, "{}", timeout: TimeSpan.FromMilliseconds(500));
+        throw new Exception("Hung backend was not stopped");
+    }
+    catch (TimeoutException) { }
+    using (var stop = new CancellationTokenSource(300))
+    {
+        try
+        {
+            await BackendProcessRunner.RunAsync(python, backend, "{}", stop.Token);
+            throw new Exception("Backend ignored cancellation");
+        }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
+    }
     var valid = CampusSessionDisplay.Choose("172.30.1.2", new[] { "172.30.1.2" });
     if (HotspotDisplay.State("InTransition") != "切换中" || HotspotDisplay.State("NoInternet") != "无可共享连接" || HotspotDisplay.State("On") != "已开启" || HotspotDisplay.State("Off") != "已关闭" || HotspotDisplay.State("Error") != "状态读取失败" || HotspotDisplay.State("other") != "状态未知") throw new Exception("Hotspot states were not distinguished");
     if (valid.Address != "172.30.1.2" || valid.IsStale) throw new Exception("Current cached session should be displayed");

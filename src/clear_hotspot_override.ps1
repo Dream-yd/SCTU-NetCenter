@@ -1,10 +1,12 @@
 ﻿#Requires -Version 5.1
 [CmdletBinding()]
 param(
-    [string]$StatePath = 'E:\MobileHotspotKeeper\state.json',
-    [string]$KeeperPath = 'E:\MobileHotspotKeeper\Keep-HotspotOn.ps1'
+    [string]$StatePath,
+    [string]$KeeperPath = $env:NETCENTER_KEEPER
 )
 $ErrorActionPreference = 'Stop'
+if (-not $StatePath -and $env:NETCENTER_HOTSPOT_DIR) { $StatePath = Join-Path $env:NETCENTER_HOTSPOT_DIR 'state.json' }
+if (-not $StatePath -or -not $KeeperPath) { throw '未指定热点状态文件或策略脚本。' }
 if (-not (Test-Path -LiteralPath $StatePath -PathType Leaf)) { throw '找不到热点状态文件，未修改。' }
 if (-not (Test-Path -LiteralPath $KeeperPath -PathType Leaf)) { throw '找不到热点策略脚本，未修改。' }
 $state = Get-Content -LiteralPath $StatePath -Raw -Encoding UTF8 | ConvertFrom-Json

@@ -41,7 +41,7 @@ if ($PSVersionTable.PSEdition -eq 'Core') {
     throw '此脚本必须用 Windows PowerShell 5.1 运行（powershell.exe），PowerShell 7 不支持 WinRT。'
 }
 
-$Root      = Split-Path -Parent $PSCommandPath
+$Root = if ($env:NETCENTER_HOTSPOT_DIR) { $env:NETCENTER_HOTSPOT_DIR } else { $PSScriptRoot }
 $LogDir    = Join-Path $Root 'logs'
 $LogFile   = Join-Path $LogDir 'keeper.log'
 $StateFile = Join-Path $Root 'state.json'
@@ -52,7 +52,7 @@ if (-not $ConfigPath) { $ConfigPath = Join-Path $Root 'config.json' }
 # ---------------------------------------------------------------- 配置
 
 $Defaults = [ordered]@{
-    Enabled                   = $true     # 总开关；false = 脚本完全不动作
+    Enabled                   = $false     # 总开关；false = 脚本完全不动作
     OnEthernet                = 'on'      # 有线可用时：on 开热点 / off 关 / keep 不动
     OnWifi                    = 'off'     # 只有 WiFi 可用时：on / off / keep
     NoLink                    = 'keep'    # 两种链路都不可用时：keep 最安全
@@ -81,6 +81,10 @@ function Get-Config {
 }
 
 $Cfg = Get-Config -Path $ConfigPath
+if (-not $StatusOnly -and ($Cfg.Enabled -isnot [bool] -or -not $Cfg.Enabled)) {
+    Write-Output '热点策略未启用，请先检查热点配置。'
+    exit 0
+}
 
 # ---------------------------------------------------------------- 日志
 
@@ -325,7 +329,7 @@ if ($StatusOnly) {
     exit 0
 }
 
-if (-not $Cfg.Enabled) { exit 0 }
+
 
 $onAc = $true
 if ($Cfg.RequireAcPower) {
@@ -389,7 +393,7 @@ if ($Cfg.ManualOverrideUntilReboot -and $curKnown -and $null -ne $desired) {
 # ---- 手动覆盖生效期：什么都不做
 if ($state.Manual -and $null -ne $desired -and ($curOn -ne $desired)) {
     if ((Get-LastLogAgeMinutes) -ge $Cfg.HeartbeatMinutes) {
-        Write-Log ('手动覆盖生效中（' + $state.Manual + '），保持现状。链路：' + $link.Text)
+        Write-Log ('手动覆盖生效中（' + $state.Manual + '），保持现状。')
     }
     $state.LastLink = $link.Signature
     $state.LastOn   = $curOn
@@ -400,7 +404,7 @@ if ($state.Manual -and $null -ne $desired -and ($curOn -ne $desired)) {
 # ---- 没有可判断的期望：只更新记录
 if ($null -eq $desired) {
     if ((Get-LastLogAgeMinutes) -ge $Cfg.HeartbeatMinutes) {
-        Write-Log ('配置为 keep，保持现状（热点：' + $cur + '）。链路：' + $link.Text)
+        Write-Log ('配置为 keep，保持现状（热点：' + $cur + '）。')
     }
     $state.LastLink = $link.Signature
     $state.LastOn   = $curOn
@@ -413,7 +417,7 @@ if ($curKnown -and $curOn -eq $desired) {
     if ((Get-LastLogAgeMinutes) -ge $Cfg.HeartbeatMinutes) {
         $clients = 0
         try { $clients = $mgr.ClientCount } catch { }
-        Write-Log ('热点状态符合策略（' + $cur + '，客户端 ' + $clients + ' 台）。链路：' + $link.Text)
+        Write-Log ('热点状态符合策略（' + $cur + '，客户端 ' + $clients + ' 台）。')
     }
     $state.LastLink = $link.Signature
     $state.LastOn   = $curOn
@@ -432,7 +436,7 @@ for ($attempt = 1; $attempt -le 2; $attempt++) {
 }
 
 if (-not $result.Ok) {
-    Write-Log ("{0}移动热点失败：{1}（链路：{2}）" -f $label, $result.Message, $link.Text) 'ERROR'
+    Write-Log ("{0}移动热点失败，请检查系统热点设置。" -f $label) 'ERROR'
     exit 2
 }
 
@@ -440,14 +444,8 @@ Start-Sleep -Milliseconds 800
 $final    = Get-TetheringState -Manager $mgr
 $finalOn  = ($final -eq 'On')
 $clients  = 0
-$ssid     = ''
-try {
-    $clients = $mgr.ClientCount
-    $ssid    = $mgr.GetCurrentAccessPointConfiguration().Ssid
-} catch { }
-
-Write-Log ("链路 {0} → 已{1}移动热点（SSID「{2}」，状态 {3}，客户端 {4} 台）。" -f
-           $link.Text, $label, $ssid, $final, $clients) 'OK'
+try { $clients = $mgr.ClientCount } catch { }
+Write-Log ("已{0}移动热点（状态 {1}，客户端 {2} 台）。" -f $label, $final, $clients) 'OK'
 
 $state.LastLink = $link.Signature
 $state.LastOn   = $finalOn

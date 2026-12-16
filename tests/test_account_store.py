@@ -1,4 +1,5 @@
 import tempfile
+from threading import Timer
 import unittest
 from pathlib import Path
 import sys
@@ -18,6 +19,32 @@ class AccountStoreTests(unittest.TestCase):
             self.assertEqual(fresh.get('personal')['password'], 'secret-one')
             self.assertEqual(fresh.get('work')['password'], 'secret-two')
             self.assertEqual(len(fresh.list()), 2)
+
+    def test_save_survives_a_brief_windows_reader(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'accounts.json'
+            store = AccountStore(path)
+            store.save('first', 'demo-a', 'fixture-a')
+            # Windows readers can deny delete-sharing during an otherwise valid atomic replacement.
+            with path.open('rb') as reader:
+                release = Timer(0.12, reader.close)
+                release.start()
+                try:
+                    store.save('second', 'demo-b', 'fixture-b')
+                finally:
+                    release.join()
+            self.assertEqual([item['name'] for item in store.list()], ['first', 'second'])
+            self.assertFalse(list(path.parent.glob('.accounts-*.tmp')))
+
+    def test_persistent_reader_preserves_original_store(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'accounts.json'
+            store = AccountStore(path)
+            store.save('first', 'demo-a', 'fixture-a')
+            with path.open('rb'), self.assertRaises(PermissionError):
+                store.save('second', 'demo-b', 'fixture-b')
+            self.assertEqual([item['name'] for item in store.list()], ['first'])
+            self.assertFalse(list(path.parent.glob('.accounts-*.tmp')))
 
     def test_delete_and_reject_empty_fields(self):
         with tempfile.TemporaryDirectory() as directory:

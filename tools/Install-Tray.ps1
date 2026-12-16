@@ -26,15 +26,19 @@ if($PSCmdlet.ParameterSetName -eq 'Restore'){
 $resolved=(Resolve-Path -LiteralPath $AppPath).Path
 $release=Split-Path -Parent $resolved
 if([IO.Path]::GetFileName($resolved) -ne 'NetCenter.exe' -or -not (Test-Path -LiteralPath (Join-Path $release 'backend\collector.ps1')) -or -not (Test-Path -LiteralPath (Join-Path $release 'backend\backend.py')) -or -not (Test-Path -LiteralPath (Join-Path $release 'Start-NetCenter.vbs'))){throw '发布目录不完整，未进行修改。'}
+$launcher=Join-Path $release 'Start-NetCenter.vbs'
+$wscript=Join-Path $env:SystemRoot 'System32\wscript.exe'
+$launcherArguments='"'+$launcher+'"'
+if ($actions[0].Execute -eq $wscript -and $actions[0].Arguments -eq $launcherArguments) {
+    Write-Output '已使用指定版本，无需修改。'
+    return
+}
 $oldLauncher = ($actions[0].Execute -match '(^|[\\/])wscript(\.exe)?$' -and $actions[0].Arguments -match 'E:\\NetCenter\\Start-NetCenter\.vbs')
 $previousPreview = ($actions[0].Execute -match '^E:\\ChatGPT\\NetCenter\\artifacts\\release-[^\\]+\\NetCenter\.exe$' -and $actions[0].Arguments -eq '--background')
 $currentReleaseLauncher = ($actions[0].Execute -match '(^|[\\/])wscript(\.exe)?$' -and $actions[0].Arguments -match '^"?E:\\ChatGPT\\NetCenter\\artifacts\\release-[^\\]+\\Start-NetCenter\.vbs"?$')
 if(-not ($oldLauncher -or $previousPreview -or $currentReleaseLauncher)){throw '当前启动任务与旧版不一致，未进行修改。'}
 $backup=Join-Path $data ('migration-tray-'+(Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
 New-Item -ItemType Directory -Path $backup -Force | Out-Null
-$launcher=Join-Path $release 'Start-NetCenter.vbs'
-$wscript=Join-Path $env:SystemRoot 'System32\wscript.exe'
-$launcherArguments='"'+$launcher+'"'
 $manifest=[pscustomobject]@{NewExecute=$wscript;NewArguments=$launcherArguments;Original=[pscustomobject]@{Execute=$actions[0].Execute;Arguments=$actions[0].Arguments;WorkingDirectory=$actions[0].WorkingDirectory}}
 [IO.File]::WriteAllText((Join-Path $backup 'tray-manifest.json'),($manifest|ConvertTo-Json -Depth 5),(New-Object Text.UTF8Encoding($true)))
 $new=New-ScheduledTaskAction -Execute $wscript -Argument $launcherArguments -WorkingDirectory $release

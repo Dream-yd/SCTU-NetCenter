@@ -27,10 +27,9 @@ import urllib.parse
 import urllib.request
 from datetime import datetime
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.environ.get("NETCENTER_CAMPUS_DIR") or os.path.dirname(os.path.abspath(__file__))
 QS_CACHE = os.path.join(HERE, "query_cache.txt")
 STATE_FILE = os.path.join(HERE, "last_state.txt")
-LAST_PROBES = []   # 记录 queryString 探测过程，登录失败时一并写进日志，便于事后诊断
 LOCK_FILE = os.path.join(HERE, ".run.lock")   # 单实例锁
 
 
@@ -224,11 +223,9 @@ def probe_iface(cfg):
         "http://www.msftconnecttest.com/redirect",
         cfg["portal"] + "/",
     ]
-    del LAST_PROBES[:]
     for url in probes:
         st, hd, raw, final = http(cfg, url, follow=False)
         loc = hd.get("Location") or hd.get("location") or ""
-        LAST_PROBES.append("%s -> HTTP %s Location=%s" % (url, st, loc[:180]))
         if st == 0:
             continue
         if "redirectortosuccess" in loc:
@@ -271,7 +268,7 @@ def _quarantine_cache(cfg=None):
         os.replace(QS_CACHE, dest)
         name = os.path.basename(dest)
         if cfg:
-            log(cfg, "旧缓存已隔离 → _backup/%s" % name)
+            log(cfg, "过期缓存已隔离")
         return name
     except Exception:
         try:
@@ -301,7 +298,7 @@ def is_online(cfg, verbose=False, attempts=3, delay=0.6):
         if j is None:
             last_err = err
             if verbose:
-                log(cfg, "在线检查第 %d/%d 次异常: %s" % (i + 1, attempts, err))
+                log(cfg, "在线检查第 %d/%d 次异常" % (i + 1, attempts))
         elif j.get("result") == "success":
             uip = j.get("userIp") or ""
             # 门户说的「在线」可能是另一块网卡那条会话（实测会出现
@@ -309,24 +306,23 @@ def is_online(cfg, verbose=False, attempts=3, delay=0.6):
             # 它的 IP 不在本机地址里，就等于当前这块网卡没被授权。
             if uip and uip not in local_ipv4s():
                 if verbose:
-                    log(cfg, "门户在线会话属于 %s，不在本机地址里 → 本网卡未授权" % uip)
+                    log(cfg, "在线会话与当前链路不匹配")
                 return False, "在线会话属于其他网卡(%s)，当前网卡未授权" % uip
             if verbose:
-                log(cfg, "已在线: %s(%s) ip=%s service=%s" % (
-                    j.get("userName"), j.get("userId"), j.get("userIp"), j.get("service")))
+                log(cfg, "当前连接已在线")
             return True, ""
         elif j.get("result") == "wait" or "稍后" in (j.get("message") or ""):
             # 刚登录成功的过渡态（实测门户要十几秒把会话信息补全，返回
             # {"result":"wait","message":"用户信息不完整，请稍后重试"}）
             # 此刻绝不能再去登录，否则每分钟的计划任务会反复冲击门户
             if verbose:
-                log(cfg, "门户处于过渡态(%s)，本次不做任何动作" % j.get("message"))
+                log(cfg, "门户处于过渡态，等待状态更新")
             return True, ""
         else:
             saw_fail = True
             last_msg = j.get("message", "")
             if verbose:
-                log(cfg, "在线检查第 %d/%d 次: 未在线 (%s)" % (i + 1, attempts, last_msg))
+                log(cfg, "在线检查第 %d/%d 次未在线" % (i + 1, attempts))
         if i < attempts - 1:
             time.sleep(delay)
     if saw_fail:
@@ -360,7 +356,7 @@ def extract_query_string(cfg, verbose=False):
 
     st, qs, detail = probe_iface(cfg)
     if verbose:
-        log(cfg, "探针: " + detail)
+        log(cfg, "门户探测状态：" + st)
     if st == "authorized":
         return "ONLINE"
     if qs:
@@ -372,10 +368,9 @@ def extract_query_string(cfg, verbose=False):
         cip = qs_ip(cached)
         if cip and cip in local_ipv4s():
             if verbose:
-                log(cfg, "探针未取到参数；缓存里的 %s 确属本机，沿用" % cip)
+                log(cfg, "使用已验证的本机缓存")
             return cached
-        log(cfg, "丢弃过期缓存：里面是 %s，不在本机地址 %s 里" % (
-            cip or "?", ",".join(sorted(local_ipv4s())) or "?"))
+        log(cfg, "缓存与当前链路不匹配")
         # 光「丢弃」不够：文件还在，NetCenter 之类的外部消费者会继续把它当成
         # 当前会话显示。这里直接隔离到 _backup/，下次就干净了。
         _quarantine_cache(cfg)
@@ -427,7 +422,7 @@ def do_login(cfg, query_string, verbose=False):
         st, hd, raw, _ = http(cfg, url, data=body, referer=cfg["portal"] + "/eportal/")
         j = as_json(raw)
         if verbose:
-            log(cfg, "login(service=%s) -> HTTP %s %s" % (svc, st, (raw[:300].decode("utf-8", "replace"))))
+            log(cfg, "登录请求返回 HTTP %s" % st)
         if j is None:
             last_msg = "HTTP %s / 非 JSON: %s" % (st, raw[:120].decode("utf-8", "replace"))
             continue
@@ -447,7 +442,7 @@ def do_logout(cfg, verbose=False):
     url = cfg["portal"] + "/eportal/InterFace.do?method=logout"
     st, hd, raw, _ = http(cfg, url, data=body, referer=cfg["portal"] + "/eportal/")
     if verbose:
-        log(cfg, "logout -> HTTP %s %s" % (st, raw[:200].decode("utf-8", "replace")))
+        log(cfg, "注销请求返回 HTTP %s" % st)
     jj = as_json(raw)
     if jj and jj.get("result") == "success":
         return True, "已注销 " + j.get("userName", "")
@@ -524,8 +519,7 @@ def once(cfg, verbose=False):
     # 第三道闸：用「有没有被拦到门户」判断当前网卡的真实授权状态
     state, qs, detail = probe_iface(cfg)
     if verbose:
-        log(cfg, "本机: 校园地址=%s 出口=%s | %s" % (
-            ",".join(sorted(cips)), lip, detail))
+        log(cfg, "当前连接状态：" + state)
 
     if state == "authorized":
         return 0, "已放行（%s 已被授权），跳过" % lip
@@ -537,7 +531,7 @@ def once(cfg, verbose=False):
         return 3, "未配置账号密码（config.json 里补 user_id / password）"
 
     if verbose:
-        log(cfg, "本机 %s 未授权，用现取参数登录（参数里的 IP=%s）" % (lip, qs_ip(qs) or "?"))
+        log(cfg, "当前连接尚未认证")
     ok, d = do_login(cfg, qs, verbose)
 
     if not ok:
@@ -554,8 +548,7 @@ def once(cfg, verbose=False):
             qs = qs2
 
     if not ok:
-        log(cfg, "诊断信息 | 本机 IP=%s | queryString=%r | 探针=%s" % (
-            lip, qs[:150], " ; ".join(LAST_PROBES)))
+        log(cfg, "登录未完成，请检查账号和门户状态")
         return 1, d
 
     # 登录返回 success 不等于真的放行 —— 复验一次，别骗自己
@@ -564,6 +557,13 @@ def once(cfg, verbose=False):
     if st3 == "authorized":
         return 0, "%s（已复验放行，%s）" % (d, lip)
     return 1, "%s，但复验仍未放行: %s" % (d, d3)
+
+
+def outcome_message(code, state):
+    """Keep remote text, account details and query parameters out of durable logs."""
+    if code == 0:
+        return "已放行" if state == "online" else "认证已完成"
+    return {1: "认证未完成", 2: "当前网络无需认证或暂不可用", 3: "账号未配置"}.get(code, "认证服务异常")
 
 
 def main():
@@ -595,12 +595,10 @@ def main():
     if args.status:
         j, err = get_online_info(cfg)
         if j is None:
-            print("查询失败: " + err)
+            print("状态查询失败")
             return 2
-        print(json.dumps({k: j.get(k) for k in
-                          ("result", "message", "userName", "userId", "userIp",
-                           "userMac", "service", "userGroup", "hasMabInfo", "isAlowMab")},
-                         ensure_ascii=False, indent=2))
+        status = j.get("result")
+        print(json.dumps({"result": status if status in ("success", "wait", "fail") else "unknown"}))
         if j.get("result") == "wait":
             print("\n注：这是登录后的过渡态（门户十几秒内会自动补全），"
                   "脚本视其为已在线、不会重复登录；也可稍后再查一次。")
@@ -608,7 +606,7 @@ def main():
 
     if args.logout:
         ok, msg = do_logout(cfg, args.verbose)
-        log(cfg, ("注销: " if ok else "注销失败: ") + msg)
+        log(cfg, "已注销" if ok else "注销失败")
         return 0 if ok else 1
 
     if args.watch:
@@ -618,12 +616,12 @@ def main():
             try:
                 code, msg = once(cfg, args.verbose)
                 if msg != last:
-                    log(cfg, msg)
+                    log(cfg, outcome_message(code, classify(code, msg)))
                     last = msg
             except KeyboardInterrupt:
                 return 0
-            except Exception as e:
-                log(cfg, "异常: %r" % (e,))
+            except Exception:
+                log(cfg, "认证服务发生异常")
             time.sleep(args.interval)
 
     code, msg = once(cfg, args.verbose)
@@ -631,7 +629,7 @@ def main():
     state = classify(code, msg)
     prev = read_state()
     if args.verbose or state == "action" or state != prev:
-        log(cfg, msg)
+        log(cfg, outcome_message(code, state))
     write_state(state)
     return code
 

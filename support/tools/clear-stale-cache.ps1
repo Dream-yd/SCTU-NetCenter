@@ -35,21 +35,26 @@ param(
     [switch]$Quiet,
     [switch]$Force,
     [switch]$WhatIfRun,
-    [string]$CacheFile = 'E:\CampusAuth\query_cache.txt',
-    [string]$BackupDir = 'E:\CampusAuth\_backup'
+    [string]$CacheFile,
+    [string]$BackupDir
 )
 
 $ErrorActionPreference = 'Stop'
+if (-not $CacheFile) {
+    if (-not $env:NETCENTER_CAMPUS_DIR) { throw '请指定缓存路径或从 NetCenter 启动。' }
+    $CacheFile = Join-Path $env:NETCENTER_CAMPUS_DIR 'query_cache.txt'
+}
+if (-not $BackupDir) { $BackupDir = Join-Path (Split-Path -Parent $CacheFile) '_backup' }
 
 function Say { param([string]$Msg) if (-not $Quiet) { Write-Host $Msg } }
 
-if (-not (Test-Path $CacheFile)) {
+if (-not (Test-Path -LiteralPath $CacheFile)) {
     Say '没有 query_cache.txt，无需清理'
     exit 0
 }
 
 # ---- 1) 取缓存里的 IP
-$raw = Get-Content $CacheFile -Raw -Encoding UTF8
+$raw = Get-Content -LiteralPath $CacheFile -Raw -Encoding UTF8
 if ($raw -notmatch 'wlanuserip=([0-9.]+)') {
     Say '缓存里没有 wlanuserip，跳过'
     exit 0
@@ -76,8 +81,7 @@ if ($local.Count -eq 0 -and -not $Force) {
     exit 0
 }
 
-Say ("缓存里的 IP : {0}" -f $cacheIp)
-Say ("本机当前 IP : {0}" -f (($local | Sort-Object) -join ', '))
+
 
 if ($local -contains $cacheIp) {
     Say '缓存属于当前链路，无需清理'
@@ -85,7 +89,7 @@ if ($local -contains $cacheIp) {
 }
 
 # ---- 3) 隔离
-$stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+$stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
 $dest = Join-Path $BackupDir ("query_cache.txt.stale-{0}" -f $stamp)
 
 if ($WhatIfRun) {
@@ -94,9 +98,9 @@ if ($WhatIfRun) {
 }
 
 try {
-    if (-not (Test-Path $BackupDir)) { New-Item -ItemType Directory -Path $BackupDir -Force | Out-Null }
-    Move-Item -LiteralPath $CacheFile -Destination $dest -Force
-    Say ("已隔离过期缓存 → {0}" -f $dest)
+    if (-not (Test-Path -LiteralPath $BackupDir)) { New-Item -ItemType Directory -Path $BackupDir -Force | Out-Null }
+    Move-Item -LiteralPath $CacheFile -Destination $dest
+    Say '已将过期缓存移入备份目录。'
     exit 10
 }
 catch {

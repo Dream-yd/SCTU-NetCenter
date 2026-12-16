@@ -1,5 +1,28 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><OutputType>WinExe</OutputType><TargetFramework>net8.0-windows</TargetFramework><UseWPF>true</UseWPF><UseWindowsForms>true</UseWindowsForms><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
-  <PropertyGroup><Version>0.2.1</Version><AssemblyVersion>0.2.1.0</AssemblyVersion><FileVersion>0.2.1.0</FileVersion></PropertyGroup>
-  <ItemGroup><Content Include="Start-NetCenter.vbs" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" /><Content Include="..\src\*.ps1;..\src\config.json" Link="backend\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" /><Content Include="..\src\*.py" Link="backend\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Version>0.3.0-preview.10</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <ApplicationIcon>..\assets\icon-tray-ok.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="DesktopChecks" />
+    <Content Include="Start-NetCenter.vbs;Preview-NetCenter.vbs" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\src\collector.ps1;..\src\external_probes.ps1;..\src\network_link.ps1;..\src\windows_services.ps1;..\src\clear_hotspot_override.ps1;..\src\config.json;..\src\account_store.py;..\src\auth_bridge.py;..\src\auto_auth.py;..\src\backend.py;..\src\profile_lock.py"
+             Link="backend\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Only ship known templates and code. Never glob runtime data directories. -->
+    <Content Include="..\support\campus-auth\campus_auth.py;..\support\campus-auth\config.example.json"
+             Link="support\campus-auth\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\support\hotspot\Keep-HotspotOn.ps1;..\support\hotspot\Set-Hotspot.ps1;..\support\hotspot\config.example.json"
+             Link="support\hotspot\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\support\tools\clear-stale-cache.ps1"
+             Link="support\tools\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\assets\icon-tray-*.ico"
+             Link="assets\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

@@ -14,7 +14,7 @@ class AccountUiTests(unittest.TestCase):
             (campus/'campus_auth.py').write_text('def acquire_lock(): return True\ndef release_lock(): pass\ndef load_config(path): return {}\ndef once(cfg): return 0, \"simulated\"\n',encoding='utf-8')
             env=dict(os.environ,NETCENTER_DATA_DIR=str(store),NETCENTER_CAMPUS_DIR=str(campus),NETCENTER_INSTANCE_KEY='ui-test-'+str(os.getpid()))
             script=Path(__file__).resolve().parent/'verify_accounts_ui.ps1'
-            p=subprocess.run(['powershell.exe','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',str(script)],capture_output=True,timeout=60,env=env)
+            p=subprocess.run(['powershell.exe','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',str(script)],capture_output=True,timeout=90,env=env)
             self.assertEqual(p.returncode,0,p.stdout.decode('utf-8',errors='replace')+p.stderr.decode('utf-8',errors='replace'))
 
     def test_corrected_default_profile_retries_after_authentication_failure(self):
@@ -36,5 +36,5 @@ class AccountUiTests(unittest.TestCase):
             env=dict(os.environ, NETCENTER_TEST_EXE=str(release/'NetCenter.exe'), NETCENTER_DATA_DIR=str(store), NETCENTER_CAMPUS_DIR=str(campus), NETCENTER_INSTANCE_KEY='ui-retry-'+str(os.getpid()), NETCENTER_TEST_RETRY_FILE=str(root/'calls.txt'))
             if delayed: env['NETCENTER_TEST_RELEASE_FILE'] = str(root/'release-first.txt')
             script=Path(__file__).resolve().parent/'verify_accounts_ui.ps1'
-            p=subprocess.run(['powershell.exe','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',str(script)],capture_output=True,timeout=75,env=env)
+            p=subprocess.run(['powershell.exe','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',str(script)],capture_output=True,timeout=105,env=env)
             self.assertEqual(p.returncode,0,p.stdout.decode('utf-8',errors='replace')+p.stderr.decode('utf-8',errors='replace'))

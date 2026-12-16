@@ -74,3 +74,19 @@ class CampusProtocolIntegrationTests(unittest.TestCase):
             ok,_=self.campus.is_online(self.campus.load_config(str(self.config)))
         self.assertTrue(ok)
         self.assertEqual(online.call_count,1)
+
+    def test_verbose_logs_exclude_portal_text_and_device_fields(self):
+        log = self.root / "test.log"
+        cfg = self.campus.load_config(str(self.config))
+        cfg.update(log_file=str(log), user_id="private-fixture", password="private-password")
+        with mock.patch.object(self.campus, "local_ipv4s", return_value={"172.30.1.2"}), \
+             mock.patch.object(self.campus, "portal_reachable", return_value=True), \
+             mock.patch.object(self.campus, "probe_iface", return_value=("walled", "token=private-token", "private-probe")), \
+             mock.patch.object(self.campus, "http", return_value=(200, {}, b'{"result":"fail","message":"private-response"}', "")), \
+             mock.patch("builtins.print"):
+            code, _ = self.campus.once(cfg, verbose=True)
+        self.assertEqual(code, 1)
+        events = log.read_text(encoding="utf-8")
+        self.assertNotIn("private-", events)
+        self.assertNotIn("172.30.", events)
+        self.assertIn("HTTP 200", events)

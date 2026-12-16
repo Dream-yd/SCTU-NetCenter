@@ -1,0 +1,33 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <SolidColorBrush x:Key="Ink" Color="#18223B"/>
+ <SolidColorBrush x:Key="Muted" Color="#606D84"/>
+ <SolidColorBrush x:Key="Accent" Color="#414FCE"/>
+ <SolidColorBrush x:Key="Line" Color="#E4E8F1"/>
+ <SolidColorBrush x:Key="Tint" Color="#EEF1FF"/>
+ <SolidColorBrush x:Key="WindowSurface" Color="#F5F7FC"/>
+ <SolidColorBrush x:Key="WindowEdge" Color="#DCE2ED"/>
+ <SolidColorBrush x:Key="Surface" Color="#FFFFFF"/>
+ <SolidColorBrush x:Key="PrimaryFill" Color="#414FCE"/>
+ <SolidColorBrush x:Key="Success" Color="#087762"/>
+ <SolidColorBrush x:Key="Caution" Color="#A45708"/>
+ <SolidColorBrush x:Key="Danger" Color="#BB3945"/>
+ <SolidColorBrush x:Key="Tools" Color="#485670"/>
+ <SolidColorBrush x:Key="ArrowColor" Color="#78859C"/>
+ <SolidColorBrush x:Key="InputEdge" Color="#D8DFEB"/>
+ <SolidColorBrush x:Key="FieldFill" Color="#FAFBFE"/>
+ <SolidColorBrush x:Key="TrackFill" Color="#F1F3F9"/>
+ <SolidColorBrush x:Key="Hover" Color="#F4F6FC"/>
+ <SolidColorBrush x:Key="Selected" Color="#E7EBFF"/>
+ <SolidColorBrush x:Key="HoverWash" Color="#0D3349B0"/>
+ <SolidColorBrush x:Key="PressWash" Color="#233349B0"/>
+ <SolidColorBrush x:Key="HotspotFill" Color="#E1F6F2"/>
+ <SolidColorBrush x:Key="HotspotInk" Color="#087B70"/>
+ <SolidColorBrush x:Key="GuardFill" Color="#F1EBFF"/>
+ <SolidColorBrush x:Key="GuardInk" Color="#7749BD"/>
+ <SolidColorBrush x:Key="AudioFill" Color="#E7F2FF"/>
+ <SolidColorBrush x:Key="AudioInk" Color="#206FBE"/>
+ <Color x:Key="HeroStart">#3544B5</Color>
+ <Color x:Key="HeroMid">#505ED9</Color>
+ <Color x:Key="HeroEnd">#5551C6</Color>
+</ResourceDictionary>
