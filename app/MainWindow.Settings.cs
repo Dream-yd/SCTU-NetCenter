@@ -30,6 +30,11 @@ public partial class MainWindow
         (preferences.FollowSystem ? SystemMode : preferences.DarkMode ? DarkMode : LightMode).IsChecked = true;
         HideAddresses.IsChecked = preferences.HideAddresses;
         PauseProbes.IsChecked = preferences.PauseExternalProbes;
+        AutoVpn.IsChecked = AutoVpnEnabled;
+        KeepVpn.IsEnabled = vpnTarget != null;
+        KeepVpn.IsChecked = KeepVpnEnabled;
+        KeepVpn.ToolTip = vpnTarget == null ? "未配置本地 vpn-target.txt，暂不检查" :
+            "仅校外使用。每 3 分钟检查一次指定校内主机的 TCP 3389 端口，不提交账号。";
         RefreshRate.SelectedIndex = preferences.RefreshSeconds switch { 1 => 1, 2 => 2, 5 => 3, _ => 0 };
         ShowPage(SettingsPage, ActivePage, true);
     }
@@ -38,7 +43,8 @@ public partial class MainWindow
     {
         var next = new Preferences(HideAddresses.IsChecked == true, PauseProbes.IsChecked == true,
             RefreshRate.SelectedIndex switch { 1 => 1, 2 => 2, 3 => 5, _ => 0 },
-            SystemMode.IsChecked == true ? preferences.DarkMode : DarkMode.IsChecked == true, SystemMode.IsChecked == true);
+            SystemMode.IsChecked == true ? preferences.DarkMode : DarkMode.IsChecked == true, SystemMode.IsChecked == true,
+            AutoVpn.IsChecked == true, KeepVpn.IsEnabled ? KeepVpn.IsChecked == true : preferences.VpnKeepAlive);
         await SavePreferences(next);
     }
 
@@ -64,6 +70,8 @@ public partial class MainWindow
             ApplyAppearance(next);
             var restart = next.PauseExternalProbes != preferences.PauseExternalProbes ||
                           next.RefreshSeconds != preferences.RefreshSeconds;
+            if (restart || next.AutoStartVpn != preferences.AutoStartVpn || next.VpnKeepAlive != preferences.VpnKeepAlive)
+                vpn.Reset();
             preferences = next;
             if (restart)
             {

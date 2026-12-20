@@ -80,7 +80,7 @@ function Get-LinkState {
     $r = [pscustomobject]@{
         EthUp = $false; EthIp = ''; EthName = ''
         WifiUp = $false; WifiIp = ''; WifiName = ''; Ssid = ''
-        DefaultRoute = ''; CampusIps = @(); Summary = ''; Sig = ''
+        DefaultRoute = ''; CampusIps = @(); CampusHint = $false; Summary = ''; Sig = ''
     }
     $ethGw = ''; $wifiGw = ''
     $speedNics = @()
@@ -137,6 +137,7 @@ function Get-LinkState {
             $script:SsidAt = Get-Date
         }
         $r.Ssid = [string]$script:CachedSsid
+        $r.CampusHint = $r.Ssid -match '^SCTU( [0-9]+)?$'
     } else { $script:SsidAt = $null }
 
     $r.CampusIps = @($ips | Where-Object {

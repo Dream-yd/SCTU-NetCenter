@@ -72,7 +72,10 @@ function Get-OverallState {
     if ($Portal.Severity -eq 'err' -or ($Portal.Code -eq 'walled' -and $Session.State -eq 'action')) { return 'err' }
     if (-not $Link.EthIp -and -not $Link.WifiIp) { return 'warn' }
     if ($Portal.Severity -eq 'warn' -or $Clash.CampusGuard -eq 'Pending') { return 'warn' }
-    if ($Link.CampusIps.Count -and ($Clash.CampusGuard -eq 'Unavailable' -or -not $Clash.Core)) { return 'warn' }
+    if ($Link.CampusHint -or $Link.CampusIps.Count -or $Clash.CampusGuard -eq 'Locked') {
+        if (-not $Link.CampusIps.Count -or $Clash.CampusGuard -ne 'Locked' -or
+            -not $Clash.Core -or $Clash.Tun -ne $false) { return 'warn' }
+    }
     if ($Hotspot.Desired -and $Hotspot.State -ne $Hotspot.Desired -and -not $Hotspot.Manual) { return 'warn' }
     return 'ok'
 }
@@ -106,12 +109,25 @@ function Get-AllState {
                 (-not $script:ProbeAt) -or
                 ((($now - $script:ProbeAt).TotalSeconds) -ge [double]$Cfg.probeSeconds)
 
+    $guard = Get-ClashGuardState
+    # Read the setting alongside the lock event, independently of the slower portal checks.
+    if ($probeDue -or $guard -eq 'Locked' -or $guard -ne $script:CachedClash.CampusGuard) {
+        $script:CachedClash = Get-ClashState
+    }
+    $clash = $script:CachedClash
+    $clash.CampusGuard = $guard
+    $pauseExternal = $link.CampusHint -or $link.CampusIps.Count -gt 0 -or $guard -in 'Pending', 'Locked'
+    if ($linkChanged -or $script:PreviousTun -ne $clash.Tun -or $script:ExternalPaused -ne $pauseExternal) {
+        Reset-ExternalProbes
+    }
+    $script:PreviousTun = $clash.Tun
+    $script:ExternalPaused = $pauseExternal
+
     if ($probeDue) {
         $script:CachedProbe = Get-PortalState -Link $link
         $script:CachedSess = Get-CampusSession
         $script:CachedHot = Get-HotspotState
         $script:CachedHot | Add-Member -NotePropertyName Desired -NotePropertyValue (Get-HotspotDesired $link) -Force
-        $script:CachedClash = Get-ClashState
         $script:ProbeAt = $now
         $script:LastSig = $sig
         $script:LastLinkSig = $link.Sig
@@ -120,19 +136,18 @@ function Get-AllState {
     $portal = $script:CachedProbe
     $sess = $script:CachedSess
     $hot = $script:CachedHot
-    $clash = $script:CachedClash
-    $clash.CampusGuard = Get-ClashGuardState
-
     $overall = Get-OverallState $link $portal $sess $hot $clash
 
     # 实时网速：每秒都算（不进缓存，才能看到瞬时速率）
     $speed = Get-SpeedSample
 
-
-    if ($linkChanged -or $script:PreviousTun -ne $clash.Tun) { Reset-ExternalProbes }
-    $script:PreviousTun = $clash.Tun
-    if ($link.EthIp -or $link.WifiIp) {
-        $external = Get-ExternalState $now $clash.Tun
+    if ($pauseExternal) {
+        $external = @{
+            Gpt = @{ Text = $(if ($Cfg.externalProbes) { '校园保护期间暂停探测' } else { '已关闭' }) }
+            Egress = @{ Disabled = $true; CampusPaused = [bool]$Cfg.externalProbes }
+        }
+    } elseif ($link.EthIp -or $link.WifiIp) {
+        $external = Get-ExternalState $now ([bool]$clash.Tun)
     } else {
         $external = @{ Gpt = @{ Text = '无网络' }; Egress = @{ Completed = $true; Disabled = (-not $Cfg.externalProbes) } }
     }

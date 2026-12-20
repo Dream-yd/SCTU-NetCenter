@@ -35,6 +35,7 @@ function Get-ClashGuardState {
                     [Security.AccessControl.EventWaitHandleRights]::Synchronize, [ref]$handle)) {
                 return 'Unavailable'
             }
+            if ($entry -eq 'Ready' -and -not $handle.WaitOne(0)) { return 'Pending' }
             if ($entry -eq 'Pending' -and $handle.WaitOne(0)) { return 'Pending' }
             if ($entry -eq 'Campus' -and $handle.WaitOne(0)) { return 'Locked' }
         }
@@ -45,12 +46,12 @@ function Get-ClashGuardState {
 }
 
 function Get-ClashState {
-    $r = [pscustomobject]@{ Core = $false; Tun = $false; CampusGuard = 'Unavailable' }
+    $r = [pscustomobject]@{ Core = $false; Tun = $null; CampusGuard = 'Unavailable' }
     $r.Core = [bool](Get-Process verge-mihomo -ErrorAction SilentlyContinue)
     $vy = Join-Path $env:APPDATA 'io.github.clash-verge-rev.clash-verge-rev\verge.yaml'
     if (Test-Path $vy) {
         try {
-            $line = Select-String -Path $vy -Pattern 'enable_tun_mode:\s*(true|false)' -Encoding UTF8 | Select-Object -First 1
+            $line = Select-String -LiteralPath $vy -Pattern '^enable_tun_mode:\s*(true|false)\s*(?:#.*)?$' -Encoding UTF8 | Select-Object -First 1
             if ($line) { $r.Tun = ($line.Matches[0].Groups[1].Value -eq 'true') }
         }
         catch { }

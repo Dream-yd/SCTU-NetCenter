@@ -1,5 +1,7 @@
 namespace NetCenter;
 
+internal enum GuardStatus { NoLink, Unavailable, Pending, OffCampus, Unconfirmed, TunConflict, Locked }
+
 internal static class NetworkDiagnostics
 {
     // Only fixed vocabulary and bounded numeric fields may be copied to the clipboard.
@@ -29,9 +31,33 @@ internal static class NetworkDiagnostics
         "offcampus" => "非校园网", _ => "未知"
     };
 
-    public static string Guard(string? guard) => guard switch
+    public static GuardStatus Protection(NetworkSnapshot state)
     {
-        "Locked" => "已锁定", "Pending" => "核验中", "OffCampus" => "校外", _ => "未就绪"
+        var link = state.Link;
+        if (!(link.EthUp && !string.IsNullOrEmpty(link.EthIp) || link.WifiUp && !string.IsNullOrEmpty(link.WifiIp)))
+            return GuardStatus.NoLink;
+
+        // CampusIps comes from active physical links. A cached login or a VPN session is not a campus link.
+        var campusAddress = link.CampusIps is { Length: > 0 };
+        return state.Clash switch
+        {
+            { CampusGuard: "Pending" } => GuardStatus.Pending,
+            { CampusGuard: "Locked", Tun: true } => GuardStatus.TunConflict,
+            { CampusGuard: "Locked" } when !campusAddress => GuardStatus.Unconfirmed,
+            { CampusGuard: "Locked", Core: true, Tun: false } => GuardStatus.Locked,
+            { CampusGuard: "Locked", Core: true } => GuardStatus.Pending,
+            { CampusGuard: "OffCampus" } when campusAddress || link.CampusHint => GuardStatus.Unconfirmed,
+            { CampusGuard: "OffCampus" } => GuardStatus.OffCampus,
+            _ => GuardStatus.Unavailable
+        };
+    }
+
+    public static string Guard(GuardStatus guard) => guard switch
+    {
+        GuardStatus.NoLink => "等待连接", GuardStatus.Locked => "已锁定",
+        GuardStatus.Pending => "核验中", GuardStatus.OffCampus => "校外",
+        GuardStatus.Unconfirmed => "网络识别不一致", GuardStatus.TunConflict => "TUN 开关冲突",
+        _ => "未就绪"
     };
 
     public static string ClashStatus(bool? core, bool? tun)
@@ -45,14 +71,15 @@ internal static class NetworkDiagnostics
     public static string Summary(NetworkSnapshot state)
     {
         var portal = Portal(state.Portal);
-        var guard = Guard(state.Clash?.CampusGuard);
+        var guard = Guard(Protection(state));
+        var probes = state.Egress?.CampusPaused == true ? "校园保护期间暂停" : state.Egress?.Disabled == true ? "关" : "开";
         var version = typeof(NetworkDiagnostics).Assembly.GetName().Version?.ToString(3);
         return string.Join(Environment.NewLine,
             $"NetCenter {version} · Windows {Environment.OSVersion.Version.Build}",
             $"链路 {Connection(state.Link)}  ·  校园网段 {(state.Link.CampusIps?.Length > 0 ? "是" : "否")}",
             $"校园门户 {portal}  ·  热点 {HotspotDisplay.State(state.Hotspot?.State ?? "")}",
             $"Clash  ·  {ClashStatus(state.Clash?.Core, state.Clash?.Tun)}  ·  校园保护 {guard}",
-            $"刷新 {state.RefreshSeconds} 秒  ·  门户探测 {state.ProbeSeconds} 秒  ·  公网探测 {(state.Egress?.Disabled == true ? "关" : "开")}",
+            $"刷新 {state.RefreshSeconds} 秒  ·  门户探测 {state.ProbeSeconds} 秒  ·  公网探测 {probes}",
             Advice(state));
     }
 }

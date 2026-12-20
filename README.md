@@ -1,8 +1,8 @@
-# SCTU-NetCenter 0.3.0 预览版 10
+# SCTU-NetCenter 0.3.0 预览版 11
 
 Windows 托盘里的网络面板。查看网速趋势、校园认证状态、移动热点和 Clash，管理四川旅游学院校园网账号。
 
-[下载 Windows x64 便携版](https://github.com/Dream-yd/SCTU-NetCenter/releases/download/v0.3.0-preview.10/NetCenter-0.3.0-preview.10-win-x64.zip) · [离线图文指南](https://github.com/Dream-yd/SCTU-NetCenter/releases/download/v0.3.0-preview.10/NetCenter-0.3.0-preview.10-guide.html) · [更新说明与校验值](https://github.com/Dream-yd/SCTU-NetCenter/releases/tag/v0.3.0-preview.10)
+[下载 Windows x64 便携版](https://github.com/Dream-yd/SCTU-NetCenter/releases/download/v0.3.0-preview.11/NetCenter-0.3.0-preview.11-win-x64.zip) · [更新说明与校验值](https://github.com/Dream-yd/SCTU-NetCenter/releases/tag/v0.3.0-preview.11) · [校园 VPN 与 Clash 保护](#校园-vpn-与-clash-保护)
 
 **第一次打开**　下载文件名以 `win-x64.zip` 结尾的附件，完整解压到新文件夹，打开其中的 `app\NetCenter.exe`。GitHub 自动生成的 Source code 压缩包只含源码。Windows x64 完整包内置 .NET、Python、账号加密依赖和蓝牙接收器，无需安装开发工具或准备 E 盘。建议使用 Windows 10 2004 及以上或 Windows 11，保留系统自带的 Windows PowerShell 5.1。
 
@@ -69,6 +69,18 @@ Windows 托盘里的网络面板。查看网速趋势、校园认证状态、移
 小窗左侧会提示等待地址、待认证等情况。悬停查看完整提示，双击读数展开概览即可继续处理。
 
 小窗只显示状态和速度或断开时长，不显示地址。它与完整面板共用采样器，切换时不会清空曲线或改变图钉设置。屏幕可用高度不足时，完整面板会自动压缩图表和行间距，仍放不下时可以滚动。
+
+## 校园 VPN 与 Clash 保护
+
+在概览或托盘菜单点击“校园 VPN”可打开默认安装目录中的 EasyConnect。登录、验证码与退出由官方客户端处理，NetCenter 不读取或保存 VPN 密码。便携包不含 EasyConnect 或 Clash 安装程序。
+
+“偏好与诊断”提供两个独立开关。即使面板收起，托盘仍会按采集结果执行。演示和离线验收不会打开客户端或发出 VPN 检查。
+
+- **校外自动打开 VPN** 在确认校外网络、有地址和网关并稳定 5 秒后，尝试最小化启动一次。客户端已经运行时跳过。手动退出后，同一次稳定连接期间不反复拉起。
+- **VPN 低频保活** 需要在当前用户数据目录的 `vpn-target.txt` 单独写入一行获准使用的远程桌面服务器私网 IPv4。默认目录为 `%USERPROFILE%\.netcenter-next`。文件只留在本地，重启 NetCenter 后读取。首次设置目标且未单独保存开关时，两项默认开启。没有有效目标时不发请求。可在偏好中分别关闭。
+- 仅校外且检测到 EasyConnect、深信服服务和已启用的 VPN 网卡时，每 3 分钟尝试一次 TCP 3389 连接，最多等待 4 秒，然后立即关闭。不发送登录数据。遇到校园网、保护核验、采集中断或切换网络时取消检查。端口可达仅代表 TCP 连接被接受，不能证明 VPN 已登录或学校一定会延长会话。空闲或强制超时后可能仍需重新登录。
+
+校园地址、SCTU 无线网络提示或保护核验、锁定期间，NetCenter 会暂停 ChatGPT 和公网出口探测，保留校园门户检查。校外显示“已就绪，未触发”表示读到了定制客户端的保护信号。识别不一致或锁定信号与 TUN 配置冲突时请先手动关闭代理和 TUN。单独升级 NetCenter 不会替换 Clash 内的识别和锁定逻辑。
 
 点概览中的 Clash 一行可展开出口和 ChatGPT 探测详情。隐藏地址后，展开区域也会遮住出口地址。
 

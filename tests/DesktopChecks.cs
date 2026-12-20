@@ -1,4 +1,6 @@
 using System.IO;
+using System.Net;
+using System.Threading;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Media;
@@ -40,9 +42,11 @@ internal static class DesktopChecks
         using var guard = System.Diagnostics.Process.Start(check) ?? throw new InvalidOperationException("Missing VM check");
         if (!guard.WaitForExit(30000) || guard.ExitCode != 0) throw new InvalidOperationException("Requires an unlocked Windows VM");
         CheckLayouts();
+        Task.Run(CheckVpnAutomation).GetAwaiter().GetResult();
         CheckTraffic();
         CheckTransferTotals();
         CheckHistory();
+        CheckCampusProtection();
         CheckState().GetAwaiter().GetResult();
         CheckRecovery().GetAwaiter().GetResult();
         var window = new MainWindow(preview: true);
@@ -60,7 +64,16 @@ internal static class DesktopChecks
         }
         var folder = args.FirstOrDefault();
         CheckTray(window, folder);
+        const string vpn = "Sangfor SSL VPN CS Support System VNIC #2";
+        Require(MainWindow.IsVpnAdapter(vpn, System.Net.NetworkInformation.OperationalStatus.Up) &&
+            !MainWindow.IsVpnAdapter(vpn, System.Net.NetworkInformation.OperationalStatus.Down) &&
+            !MainWindow.IsVpnAdapter("Ethernet", System.Net.NetworkInformation.OperationalStatus.Up),
+            "VPN adapter classification failed");
+        Require(!window.OpenVpn.IsEnabled, "Preview must not launch EasyConnect");
+        window.VpnLabel.Text = "校园 VPN · 未找到客户端";
         Render(window, folder, "overview");
+        Require(window.VpnLabel.ActualWidth >= window.VpnLabel.DesiredSize.Width &&
+            window.ServicesHeading.ActualWidth >= window.ServicesHeading.DesiredSize.Width, "VPN shortcut clipped");
         Require(window.DashboardPage.ScrollableHeight == 0, "Dashboard does not fit");
         Require(window.PortalText.Text == "已放行" && window.SpeedDown.Text == "3.8 MB/s", "Bindings failed");
         Require(window.TrafficReadout.Text.Contains("60 次峰值") && window.TrafficReadout.Text.Contains("3.8 MB/s"), "Peak summary mismatch");
@@ -204,6 +217,42 @@ internal static class DesktopChecks
         Portal = new("offcampus", "private-fixture", -1, "idle"),
         Overall = "err"
     };
+
+    private static void CheckCampusProtection()
+    {
+        var unconfirmed = Sample with { Clash = new(true, true, "OffCampus") };
+        var conflict = Sample with { Clash = new(true, true, "Locked") };
+        foreach (var snapshot in new[] { unconfirmed, conflict, Sample with { Clash = new(true, null, "Locked") },
+                                         Sample with { Clash = new(false, false, "Locked") } })
+        {
+            var panel = new DashboardViewModel(snapshot);
+            Require(panel.GuardSeverity == "warn" && panel.Severity == "warn" &&
+                    panel.Notice?.Target == NoticeTarget.Diagnostics && !panel.Guard.Contains("已锁定") &&
+                    !NetworkDiagnostics.Summary(snapshot).Contains("已锁定"), "Unverified campus guard reported safe");
+        }
+        Require(DashboardViewModel.TrayTip(unconfirmed).Contains("尚未确认") &&
+                DashboardViewModel.TrayTip(conflict).Contains("冲突"), "Guard disagreement missing from tray");
+        var paused = Sample with { Egress = new(null, null, true, false, CampusPaused: true) };
+        Require(new DashboardViewModel(paused, true).Egress.Contains("暂停") &&
+                NetworkDiagnostics.Summary(paused).Contains("校园保护期间暂停"), "Probe pause looked like a user setting");
+        var history = new ConnectionHistory(new Clock());
+        history.Observe(Sample, false);
+        history.Observe(conflict, false);
+        Require(history.Entries[0].Severity == "warn" && history.Entries[0].Detail.Contains("冲突"),
+                "Guard conflict was lost in service history");
+
+        var outside = Sample with
+        {
+            Link = Sample.Link with { CampusIps = [], EthIp = "198.51.100.2" },
+            Portal = new("offcampus", "非校园网", -1, "idle"), Clash = new(true, true, "OffCampus")
+        };
+        Require(new DashboardViewModel(outside) is { GuardSeverity: "ok", Notice: null } &&
+                NetworkDiagnostics.Protection(outside) == GuardStatus.OffCampus,
+                "A prior campus login was treated as a physical campus link");
+        Require(NetworkDiagnostics.Protection(Offline) == GuardStatus.NoLink &&
+                NetworkDiagnostics.Protection(Sample) == GuardStatus.Locked,
+                "Campus lock was not scoped to a connected physical link");
+    }
 
     private static void CheckLongHistory(MainWindow window, ConnectionHistory history, Clock clock, string? folder)
     {
@@ -436,6 +485,105 @@ internal static class DesktopChecks
         Require(totals.Received == "1 MB" && totals.Sent == "1 KB", "Totals depend on sampling cadence");
         totals.Clear();
         Require(!totals.HasData && totals.Received == "—", "Transfer reset retained data");
+    }
+
+    private static async Task CheckVpnAutomation()
+    {
+        var folder = Directory.CreateTempSubdirectory("netcenter-vpn-");
+        var file = Path.Combine(folder.FullName, "vpn-target.txt");
+        var target = IPAddress.Parse("192.168.50.11");
+        try
+        {
+            Require(VpnAutomation.ReadTarget(folder.FullName) == null, "Missing VPN target enabled probes");
+            File.WriteAllText(file, target.ToString());
+            Require(target.Equals(VpnAutomation.ReadTarget(folder.FullName)), "Private VPN target rejected");
+            foreach (var invalid in new[] { "8.8.8.8", "172.32.0.1", "127.0.0.1", "10.1", "::1", "example.org" })
+            {
+                File.WriteAllText(file, invalid);
+                Require(VpnAutomation.ReadTarget(folder.FullName) == null, "Unsafe VPN target accepted");
+            }
+        }
+        finally { File.Delete(file); folder.Delete(); }
+
+        var outside = Sample with
+        {
+            Link = Sample.Link with { CampusIps = [], EthIp = "198.51.100.2" },
+            Portal = new("offcampus", "非校园网", -1, "idle"), Clash = new(true, true, "OffCampus")
+        };
+        var clock = new Clock();
+        var vpn = new VpnAutomation(clock);
+        var client = new VpnClientState(true, false, false, false);
+        int reads = 0, launches = 0, probes = 0;
+        TaskCompletionSource<bool>? deferred = null;
+        CancellationToken probeToken = default;
+        Task Observe(NetworkSnapshot snapshot, bool enabled = true) =>
+            vpn.ObserveAsync(snapshot, enabled, enabled ? target : null,
+                () => { reads++; return Task.FromResult(client); },
+                () => { launches++; return true; },
+                (address, token) =>
+                {
+                    Require(address.Equals(target), "Unexpected VPN target");
+                    probes++;
+                    probeToken = token;
+                    return deferred?.Task ?? Task.FromResult(true);
+                });
+
+        foreach (var blocked in new[] { Sample, Offline, outside with { Overall = "idle" },
+                     outside with { Link = outside.Link with { DefaultRoute = null } },
+                     outside with { Link = outside.Link with { EthUp = false } },
+                     outside with { Link = outside.Link with { CampusHint = true } },
+                     outside with { Link = Sample.Link },
+                     outside with { Clash = new(true, false, "Pending") } })
+        {
+            await Observe(blocked);
+            clock.Seconds += 10;
+            await Observe(blocked);
+            Require(!VpnAutomation.OffCampus(blocked) && reads == 0, "VPN started on an unconfirmed network");
+        }
+        await Observe(outside);
+        clock.Seconds += 4;
+        await Observe(outside);
+        Require(reads == 0, "VPN started before the network settled");
+        clock.Seconds++;
+        await Observe(outside);
+        clock.Seconds += 5;
+        await Observe(outside);
+        Require(launches == 1 && reads == 2 && probes == 0, "VPN launch was missing or repeated");
+        client = new(true, true, false, true);
+        clock.Seconds += 5;
+        await Observe(outside);
+        client = new(true, true, true, false);
+        clock.Seconds += 5;
+        await Observe(outside);
+        Require(probes == 0, "VPN probe ran without both service and adapter");
+        client = new(true, true, true, true);
+        clock.Seconds += 5;
+        await Observe(outside);
+        clock.Seconds += 175;
+        await Observe(outside);
+        Require(probes == 1 && launches == 1, "VPN probe fired early or relaunched a running client");
+        clock.Seconds += 5;
+        deferred = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        var pending = Observe(outside);
+        Require(probes == 2 && !pending.IsCompleted, "VPN probe missed the three-minute interval");
+        var next = outside with { Link = outside.Link with { Sig = "other-link" } };
+        await Observe(next);
+        Require(probeToken.IsCancellationRequested, "Link change left the old VPN probe running");
+        var switched = vpn.Status;
+        deferred.SetResult(false);
+        await pending;
+        Require(vpn.Status == switched, "Stale VPN probe overwrote the new link state");
+        clock.Seconds += 5;
+        deferred = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        pending = Observe(next);
+        Require(launches == 1 && probes == 3 && !pending.IsCompleted, "Running VPN client relaunched after link change");
+        await Observe(next, false);
+        Require(probeToken.IsCancellationRequested, "Disabling automation did not cancel the probe");
+        deferred.SetResult(true);
+        await pending;
+        clock.Seconds += 185;
+        await Observe(next, false);
+        Require(probes == 3 && launches == 1 && vpn.Status == "自动操作暂停", "Disabled VPN automation ran");
     }
 
     private static void CheckTraffic()

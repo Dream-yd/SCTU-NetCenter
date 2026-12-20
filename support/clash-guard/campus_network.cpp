@@ -9,6 +9,7 @@
 #include <wlanapi.h>
 #include <wrl/client.h>
 #include <cstring>
+#include <cwchar>
 #include <vector>
 
 using Microsoft::WRL::ComPtr;
@@ -20,20 +21,77 @@ constexpr ULONG wireless_gateway = 0xac1ec801;
 constexpr ULONG wired_gateway = 0xac1eb101;
 constexpr wchar_t enrollment[] = L"Software\\NetCenter\\CampusGuard";
 
-struct Identity { bool enrolled = false; bool named = false; };
+enum Verdict : int { pending = -1, away = 0, campus = 1 };
 
-bool campus_link(ULONG type, ULONG ip, ULONG gateway, Identity profile, bool router_matches) {
-    if ((ip & campus_mask) != campus_prefix || (gateway & campus_mask) != campus_prefix)
-        return false;
-    if (type != IF_TYPE_ETHERNET_CSMACD && type != IF_TYPE_IEEE80211) return false;
-    if (profile.enrolled) return true;
-    if (type == IF_TYPE_IEEE80211)
-        return profile.named && gateway == wireless_gateway && (ip >> 11) == (gateway >> 11);
-    return (profile.named || router_matches) && gateway == wired_gateway && (ip >> 8) == (gateway >> 8);
+Verdict combine(Verdict current, Verdict next) {
+    if (current == campus || next == campus) return campus;
+    return current == pending || next == pending ? pending : away;
 }
+
+struct Identity { bool enrolled = false; bool named = false; bool unresolved = false; };
+
+// Windows may append a decimal suffix to distinguish network profiles.
+// A WLAN SSID has an explicit byte count and is not necessarily NUL-terminated.
+template<class Char>
+bool campus_name(const Char* name, size_t count) {
+    if (count < 4 || name[0] != 'S' || name[1] != 'C' || name[2] != 'T' || name[3] != 'U') return false;
+    if (count == 4) return true;
+    if (count < 6 || name[4] != ' ') return false;
+    for (size_t i = 5; i < count; ++i)
+        if (name[i] < '0' || name[i] > '9') return false;
+    return true;
+}
+
+void set_ssid(Identity& identity, const DOT11_SSID& ssid) {
+    // A live SSID supersedes a cached name, never an approved NetworkId.
+    identity.named = ssid.uSSIDLength <= sizeof(ssid.ucSSID) && campus_name(ssid.ucSSID, ssid.uSSIDLength);
+}
+
+bool physical_link(ULONG type, bool hardware) {
+    return hardware && (type == IF_TYPE_ETHERNET_CSMACD || type == IF_TYPE_IEEE80211);
+}
+
+// Never combine an address from one adapter with another adapter's gateway.
+struct LinkEvidence {
+    ULONG type;
+    bool addressed = false, routed = false;
+    bool campus_ip = false, campus_gateway = false;
+    bool default_range = false, default_gateway = false, registered_router = false;
+
+    void address(ULONG ip) {
+        if (!ip || (ip >> 16) == 0xa9fe) return; // DHCP still waiting, including APIPA
+        addressed = true;
+        campus_ip |= (ip & campus_mask) == campus_prefix;
+        default_range |= type == IF_TYPE_IEEE80211 ? (ip >> 11) == (wireless_gateway >> 11)
+                                                 : (ip >> 8) == (wired_gateway >> 8);
+    }
+
+    void gateway(ULONG gw, bool known) {
+        if (!gw) return;
+        routed = true;
+        campus_gateway |= (gw & campus_mask) == campus_prefix;
+        default_gateway |= gw == (type == IF_TYPE_IEEE80211 ? wireless_gateway : wired_gateway);
+        registered_router |= type == IF_TYPE_ETHERNET_CSMACD && gw == wired_gateway && known;
+    }
+
+    bool candidate() const {
+        return (!addressed || campus_ip) && (!routed || campus_gateway);
+    }
+
+    Verdict classify(Identity profile) const {
+        if (!candidate()) return away;
+        if (!addressed || !routed)
+            return profile.enrolled || profile.named || registered_router || campus_ip || campus_gateway
+                ? pending : away;
+        if (profile.enrolled || (default_range && default_gateway && (profile.named || registered_router)))
+            return campus;
+        return profile.unresolved ? pending : away;
+    }
+};
 
 Identity network_identity(const GUID& adapter) {
     Identity result;
+    result.unresolved = true;
     ComPtr<INetworkListManager> manager;
     ComPtr<IEnumNetworkConnections> connections;
     if (FAILED(CoCreateInstance(CLSID_NetworkListManager, nullptr, CLSCTX_ALL,
@@ -49,13 +107,16 @@ Identity network_identity(const GUID& adapter) {
             SUCCEEDED(connection->GetNetwork(&network))) {
             wchar_t key[39]{};
             DWORD approved = 0, size = sizeof(approved);
-            if (SUCCEEDED(network->GetNetworkId(&id)) && StringFromGUID2(id, key, 39) &&
-                RegGetValueW(HKEY_CURRENT_USER, enrollment, key, RRF_RT_REG_DWORD,
-                             nullptr, &approved, &size) == ERROR_SUCCESS)
-                result.enrolled |= approved == 1;
+            if (SUCCEEDED(network->GetNetworkId(&id)) && StringFromGUID2(id, key, 39)) {
+                const auto status = RegGetValueW(HKEY_CURRENT_USER, enrollment, key, RRF_RT_REG_DWORD,
+                                                 nullptr, &approved, &size);
+                result.enrolled |= status == ERROR_SUCCESS && approved == 1;
+                if (status == ERROR_SUCCESS || status == ERROR_FILE_NOT_FOUND || status == ERROR_PATH_NOT_FOUND)
+                    result.unresolved = false;
+            }
             BSTR name = nullptr;
             if (SUCCEEDED(network->GetName(&name)) && name) {
-                result.named |= wcscmp(name, L"SCTU") == 0 || wcscmp(name, L"SCTU 4") == 0;
+                result.named |= campus_name(name, SysStringLen(name));
                 SysFreeString(name);
             }
         }
@@ -72,9 +133,8 @@ void refine_wifi_identity(const GUID& adapter, Identity& identity) {
     DWORD size = 0;
     if (WlanQueryInterface(client, &adapter, wlan_intf_opcode_current_connection, nullptr,
                            &size, &data, nullptr) == ERROR_SUCCESS) {
-        const auto& ssid = static_cast<WLAN_CONNECTION_ATTRIBUTES*>(data)->wlanAssociationAttributes.dot11Ssid;
-        if (ssid.uSSIDLength == 4 && memcmp(ssid.ucSSID, "SCTU", 4) == 0) identity.named = true;
-        else identity = {};
+        if (data && size >= sizeof(WLAN_CONNECTION_ATTRIBUTES))
+            set_ssid(identity, static_cast<WLAN_CONNECTION_ATTRIBUTES*>(data)->wlanAssociationAttributes.dot11Ssid);
         WlanFreeMemory(data);
     }
     WlanCloseHandle(client, nullptr);
@@ -105,29 +165,37 @@ int inspect() {
     ULONG error = ERROR_BUFFER_OVERFLOW;
     for (int attempt = 0; attempt < 3 && error == ERROR_BUFFER_OVERFLOW; ++attempt) {
         buffer.resize(size);
-        error = GetAdaptersAddresses(AF_INET, GAA_FLAG_INCLUDE_GATEWAYS, nullptr,
+        error = GetAdaptersAddresses(AF_INET, GAA_FLAG_INCLUDE_GATEWAYS | GAA_FLAG_INCLUDE_ALL_INTERFACES, nullptr,
             reinterpret_cast<IP_ADAPTER_ADDRESSES*>(buffer.data()), &size);
     }
-    if (error == ERROR_NO_DATA) return 0;
-    if (error != NO_ERROR) return -1;
+    if (error == ERROR_NO_DATA) return away;
+    if (error != NO_ERROR) return pending;
+    Verdict result = away;
     for (auto a = reinterpret_cast<IP_ADAPTER_ADDRESSES*>(buffer.data()); a; a = a->Next) {
         if (a->OperStatus != IfOperStatusUp ||
             (a->IfType != IF_TYPE_ETHERNET_CSMACD && a->IfType != IF_TYPE_IEEE80211)) continue;
         MIB_IF_ROW2 row{};
         row.InterfaceLuid = a->Luid;
-        if (GetIfEntry2(&row) != NO_ERROR || !row.InterfaceAndOperStatusFlags.HardwareInterface) continue;
+        if (GetIfEntry2(&row) != NO_ERROR) {
+            result = combine(result, pending);
+            continue;
+        }
+        if (!physical_link(a->IfType, row.InterfaceAndOperStatusFlags.HardwareInterface)) continue;
+        LinkEvidence link{a->IfType};
+        for (auto u = a->FirstUnicastAddress; u; u = u->Next)
+            link.address(ipv4(u->Address));
         for (auto g = a->FirstGatewayAddress; g; g = g->Next) {
             ULONG gw = ipv4(g->Address);
-            if ((gw & campus_mask) != campus_prefix) continue;
-            auto profile = network_identity(row.InterfaceGuid);
-            if (a->IfType == IF_TYPE_IEEE80211) refine_wifi_identity(row.InterfaceGuid, profile);
             bool router = a->IfType == IF_TYPE_ETHERNET_CSMACD && gw == wired_gateway && known_router(*a, g->Address);
-            for (auto u = a->FirstUnicastAddress; u; u = u->Next) {
-                if (campus_link(a->IfType, ipv4(u->Address), gw, profile, router)) return 1;
-            }
+            link.gateway(gw, router);
         }
+        if (!link.candidate()) continue;
+        auto profile = network_identity(row.InterfaceGuid);
+        if (a->IfType == IF_TYPE_IEEE80211) refine_wifi_identity(row.InterfaceGuid, profile);
+        result = combine(result, link.classify(profile));
+        if (result == campus) break;
     }
-    return 0;
+    return result;
 }
 }
 
@@ -142,10 +210,13 @@ extern "C" int netcenter_campus() noexcept {
 // Session-local, read-only status for NetCenter. Windows removes these objects
 // automatically when the client exits, including abnormal termination.
 extern "C" void netcenter_status(int campus, bool verified) {
-    static HANDLE ready = CreateEventW(nullptr, TRUE, TRUE, L"Local\\NetCenter.ClashGuard.Ready");
+    static HANDLE uncertain = CreateEventW(nullptr, TRUE, TRUE, L"Local\\NetCenter.ClashGuard.Pending");
     static HANDLE limited = CreateEventW(nullptr, TRUE, FALSE, L"Local\\NetCenter.ClashGuard.Campus");
-    static HANDLE uncertain = CreateEventW(nullptr, TRUE, FALSE, L"Local\\NetCenter.ClashGuard.Pending");
-    if (ready) SetEvent(ready);
+    // Mark pending before changing the campus flag. Publish Ready only after
+    // the other two events have been created and initialized for this session.
+    if (uncertain && !verified) SetEvent(uncertain);
     if (limited) (campus > 0 ? SetEvent : ResetEvent)(limited);
-    if (uncertain) (verified ? ResetEvent : SetEvent)(uncertain);
+    if (uncertain && verified) ResetEvent(uncertain);
+    static HANDLE ready = CreateEventW(nullptr, TRUE, FALSE, L"Local\\NetCenter.ClashGuard.Ready");
+    if (ready && limited && uncertain) SetEvent(ready);
 }

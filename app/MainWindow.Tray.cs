@@ -30,6 +30,9 @@ public partial class MainWindow
                 if (ActivePage != SettingsPage) ShowSettings(this, args);
                 OpenPanel();
                 break;
+            case TrayCommand.Vpn:
+                LaunchVpn();
+                break;
             case TrayCommand.Bluetooth:
                 OpenBluetoothReceiver();
                 break;

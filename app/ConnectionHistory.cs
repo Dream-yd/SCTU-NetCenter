@@ -47,8 +47,9 @@ internal sealed class ConnectionHistory
         var connection = NetworkDiagnostics.Connection(link);
         if (connected && string.IsNullOrEmpty(link.EthIp) && string.IsNullOrEmpty(link.WifiIp))
             connection += " · 等待地址";
+        var guard = NetworkDiagnostics.Protection(snapshot);
         var current = new State(connected, connection, NetworkDiagnostics.Portal(snapshot.Portal),
-            NetworkDiagnostics.Guard(snapshot.Clash?.CampusGuard),
+            NetworkDiagnostics.Guard(guard),
             HotspotDisplay.State(snapshot.Hotspot?.State ?? ""),
             NetworkDiagnostics.ClashStatus(snapshot.Clash?.Core, snapshot.Clash?.Tun));
         var old = previous;
@@ -83,8 +84,9 @@ internal sealed class ConnectionHistory
         }
         if (connected && old.Portal != current.Portal)
             Add(HistoryTopic.Portal, "校园门户", current.Portal, snapshot.Portal.Severity);
-        if (old.Clash != current.Clash || old.Guard != current.Guard)
-            Add(HistoryTopic.Services, "Clash 状态变化", $"{current.Clash} · 校园保护{current.Guard}", "idle");
+        if (old.Clash != current.Clash || old.Connected && connected && old.Guard != current.Guard)
+            Add(HistoryTopic.Services, "Clash 状态变化", $"{current.Clash} · 校园保护{current.Guard}",
+                guard is GuardStatus.TunConflict or GuardStatus.Unconfirmed ? "warn" : "idle");
         if (old.Hotspot != current.Hotspot)
             Add(HistoryTopic.Services, "移动热点", current.Hotspot, "idle");
     }

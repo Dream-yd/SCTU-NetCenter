@@ -75,6 +75,8 @@ public partial class MainWindow : Window
             KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Escape) Close(); };
             return;
         }
+        OpenVpn.IsEnabled = Environment.GetEnvironmentVariable("NETCENTER_OFFLINE") != "1";
+        OpenVpn.IsVisibleChanged += (_, _) => RefreshVpn();
         PinPanel.IsChecked = Environment.GetCommandLineArgs().Contains("--pin", StringComparer.OrdinalIgnoreCase);
         SetIcon("idle");
         tray.Text = "NetCenter 网络中心";
@@ -84,6 +86,7 @@ public partial class MainWindow : Window
         Closing += (_, e) =>
         {
             if (!exiting) { e.Cancel = true; HidePanel(); return; }
+            vpn.Reset();
             shutdown.Cancel();
             tray.Visible = false;
             tray.ContextMenuStrip?.Dispose();
@@ -115,10 +118,11 @@ public partial class MainWindow : Window
         try
         {
             paths.ConfigureChildren();
+            if (OpenVpn.IsEnabled) vpnTarget = VpnAutomation.ReadTarget(paths.Data);
             try { preferences = Preferences.Load(PreferenceFile); }
             catch (Exception ex) when (ex is IOException or InvalidDataException or System.Text.Json.JsonException or UnauthorizedAccessException)
             {
-                preferences = new(HideAddresses: true, PauseExternalProbes: true);
+                preferences = new(HideAddresses: true, PauseExternalProbes: true, AutoStartVpn: false, VpnKeepAlive: false);
                 StatusText.Text = "偏好文件无法读取，已隐藏地址并暂停公网探测。";
             }
             ApplyAppearance(preferences);
@@ -148,6 +152,7 @@ public partial class MainWindow : Window
         if (IsVisible) DataContext = new DashboardViewModel(snapshot, preferences.HideAddresses, History.ObservedOutage);
         Traffic.Add(snapshot, Traffic.IsVisible);
         if (demo != null) return;
+        ObserveVpn(snapshot);
         var tip = DashboardViewModel.TrayTip(snapshot);
         if (tray.Text != tip) tray.Text = tip;
         SetIcon(snapshot.Overall);
@@ -158,6 +163,7 @@ public partial class MainWindow : Window
 
     private void Unavailable(string message)
     {
+        vpn.Reset();
         History.Interrupt();
         latest = null;
         Traffic.Reset();

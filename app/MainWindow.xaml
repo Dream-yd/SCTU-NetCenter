@@ -186,6 +186,14 @@
         <TextBlock Text="连接记录" FontSize="12"/>
        </StackPanel>
       </Button>
+      <Button DockPanel.Dock="Right" x:Name="OpenVpn" Click="VpnClick" IsEnabled="False"
+              AutomationProperties.Name="打开校园 VPN EasyConnect" Style="{StaticResource Flat}" VerticalAlignment="Center"
+              ToolTip="打开 EasyConnect，在客户端中登录。离线演示不启动客户端。">
+       <StackPanel Orientation="Horizontal">
+        <TextBlock Style="{StaticResource Glyph}" Text="&#xE72E;" FontSize="13" Margin="0,0,6,0"/>
+        <TextBlock x:Name="VpnLabel" Text="校园 VPN" FontSize="12"/>
+       </StackPanel>
+      </Button>
       <TextBlock Text="网络服务" Style="{StaticResource Heading}"/>
      </DockPanel>
      <Border Style="{StaticResource Card}" Padding="4,2">
@@ -323,7 +331,12 @@
        <CheckBox x:Name="HideAddresses" Content="隐藏网络名称和 IP 地址"/>
        <CheckBox x:Name="PauseProbes" Content="暂停公网出口与 ChatGPT 探测" Margin="0,7,0,0"/>
        <TextBlock Text="校园门户检查和已启用的自动认证仍会运行。" Style="{StaticResource Caption}" Margin="0,3,0,0" TextWrapping="Wrap"/>
-       <Border Style="{StaticResource Separator}" Margin="0,12"/>
+       <UniformGrid Columns="2" Margin="0,7,0,0">
+        <CheckBox x:Name="AutoVpn" Content="校外自动打开 VPN" Margin="0,0,9,0"
+                  ToolTip="校外网络稳定后启动 EasyConnect，登录和验证码由官方客户端处理。"/>
+        <CheckBox x:Name="KeepVpn" Content="VPN 低频保活" Margin="9,0,0,0" ToolTipService.ShowOnDisabled="True"/>
+       </UniformGrid>
+       <Border Style="{StaticResource Separator}" Margin="0,8"/>
        <TextBlock Text="网速刷新间隔" FontWeight="SemiBold"/>
        <Border Background="{DynamicResource TrackFill}" CornerRadius="9" Margin="0,9,0,13" Padding="3">
         <ListBox x:Name="RefreshRate" Style="{StaticResource Segments}" AutomationProperties.Name="刷新间隔">

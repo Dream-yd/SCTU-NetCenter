@@ -52,7 +52,15 @@ internal sealed class DashboardViewModel
         Notice = ConnectionNotice.For(state);
         Advice = NetworkDiagnostics.Advice(state);
         PrivacyLabel = hideAddresses ? "显示地址" : "隐藏地址";
-        Severity = state.Overall;
+        var guard = NetworkDiagnostics.Protection(state);
+        GuardSeverity = guard switch
+        {
+            GuardStatus.TunConflict or GuardStatus.Unconfirmed or GuardStatus.Pending => "warn",
+            GuardStatus.Unavailable when state.Link.CampusIps is { Length: > 0 } => "warn",
+            GuardStatus.Locked or GuardStatus.OffCampus when state.Clash?.Core == true => "ok",
+            _ => "idle"
+        };
+        Severity = state.Overall == "ok" && GuardSeverity == "warn" ? "warn" : state.Overall;
         Overall = StatusLabel(Severity);
         Link = state.Link.Summary ?? "链路未知";
         Route = string.IsNullOrWhiteSpace(state.Link.DefaultRoute) ? "暂无可用网关" : state.Link.DefaultRoute;
@@ -79,21 +87,21 @@ internal sealed class DashboardViewModel
             _ => "idle"
         };
 
-        var core = state.Clash?.Core == true;
         var tun = state.Clash?.Tun == true;
-        var guard = state.Clash?.CampusGuard;
         Clash = NetworkDiagnostics.ClashStatus(state.Clash?.Core, state.Clash?.Tun);
         Guard = guard switch
         {
-            "Locked" => "校园网 · 系统代理与 TUN 已锁定关闭",
-            "Pending" => "校园保护 · 正在核验网络和开关",
-            "OffCampus" => "校外 · 代理与 TUN 可手动控制",
+            GuardStatus.NoLink => "校园保护 · 等待网络连接",
+            GuardStatus.Locked => "校园网 · 系统代理与 TUN 已锁定关闭",
+            GuardStatus.Pending => "校园保护 · 正在核验网络和开关",
+            GuardStatus.OffCampus => "校外 · 校园保护已就绪，未触发",
+            GuardStatus.Unconfirmed => "校园保护 · 网络识别不一致",
+            GuardStatus.TunConflict => "校园保护 · TUN 配置仍为开启",
             _ => "校园保护未就绪"
         };
-        GuardSeverity = guard == "Pending" || address.Address.Length > 0 && (guard == "Unavailable" || !core)
-            ? "warn" : core ? "ok" : "idle";
         var missing = state.Egress?.Completed == true ? "不可达" : "检测中…";
-        Egress = state.Egress?.Disabled == true ? "公网出口探测已关闭" :
+        Egress = state.Egress?.CampusPaused == true ? "校园保护期间暂停出口探测" :
+            state.Egress?.Disabled == true ? "公网出口探测已关闭" :
             $"出口 {Or(state.Egress?.Direct, missing)}  ·  代理 {(tun ? Or(state.Egress?.Proxy, missing) : "未启用")}";
         ProbeResult = $"ChatGPT {Or(state.Gpt?.Text, "--")}";
         Probe = $"{Guard}  ·  {ProbeResult}";

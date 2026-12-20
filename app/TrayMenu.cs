@@ -6,7 +6,7 @@ namespace NetCenter;
 
 internal enum TrayCommand
 {
-    Dashboard, Mini, History, Accounts, Settings, Bluetooth, Hotspot, ClearOverride, ClearCache, Log, Exit
+    Dashboard, Mini, History, Accounts, Vpn, Settings, Bluetooth, Hotspot, ClearOverride, ClearCache, Log, Exit
 }
 
 // Retain Windows menu navigation, outside-click handling and screen-edge placement.
@@ -35,6 +35,7 @@ internal sealed class TrayMenu : ContextMenuStrip
         Items.Add(Entry("连接记录", "\uE81C", TrayCommand.History));
         Items.Add(new ToolStripSeparator());
         Items.Add(Entry("校园网账号", "\uE77B", TrayCommand.Accounts));
+        Items.Add(Entry("校园 VPN · EasyConnect", "\uE72E", TrayCommand.Vpn));
         Items.Add(Entry("蓝牙音频", "\uE702", TrayCommand.Bluetooth));
         Items.Add(Entry("偏好与诊断", "\uE713", TrayCommand.Settings));
         maintenance = Entry("维护工具", "\uE90F");

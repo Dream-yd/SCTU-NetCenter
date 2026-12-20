@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace NetCenter;
 
 internal sealed record Preferences(bool HideAddresses = false, bool PauseExternalProbes = false, int RefreshSeconds = 0, bool DarkMode = false,
-    bool FollowSystem = false)
+    bool FollowSystem = false, bool? AutoStartVpn = null, bool? VpnKeepAlive = null)
 {
     public bool UseDarkPalette(bool? systemDark) => FollowSystem ? systemDark ?? DarkMode : DarkMode;
 
